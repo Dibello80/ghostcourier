@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ghost Courier</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<main aria-label="Ghost Courier">
+<button id="music" aria-pressed="false">Music on</button>
+<canvas width="576" height="892" aria-hidden="true"></canvas>
+<nav id="controls" aria-label="Touch controls" hidden>
+<button data-move="-1" aria-label="Move left">←</button>
+<button data-move="1" aria-label="Move right">→</button>
+<button id="jump">Jump</button><button id="phase">Phase</button>
+</nav>
+<div class="panel">
+  <h1 id="heading">The midnight route</h1>
+  <p id="instructions">Deliver the mail to finish each route. Jump on enemies for points, find lost letters, and protect your three hearts.</p>
+  <button id="start">Start route</button>
+</div>
+<output class="sr-only" id="status" aria-live="polite"></output>
+</main>
+<script src="./music.js"></script>
+<script src="./game.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+# Ghost Courier for iPhone and iPad
+
+Expo SDK 58 project. The native app bundles all three routes, the artwork, music, scoring, hearts, and touch controls. Once installed, it plays offline.
+
+## From the VS Code terminal
+
+Open the extracted Ghost-Courier-iOS folder in VS Code. With Node.js 24 LTS (24.3 or later), install its dependencies:
+
+```powershell
+npm ci
+```
+
+For a browser-only preview, open the file game/index.html. Edit files under game/ for art, music, or gameplay changes. The app packages those files automatically on install and on npm start.
+
+## Install on an iPhone or iPad from Windows
+
+An Expo account and paid Apple Developer membership are needed for the internal iOS build. Run these commands interactively from the same folder:
+
+```powershell
+npx eas-cli@latest login
+npx eas-cli@latest device:create
+npx eas-cli@latest build --platform ios --profile preview
+```
+
+Register each iPhone and iPad using the registration link from the second command. EAS can link this folder to your Expo project and set up signing when you run the build. Install the build using the link or QR code on the completed EAS build page.
+
+## App Store and TestFlight
+
+The production profile is separate from the internal testing profile. Use `npx eas-cli@latest build --platform ios --profile production` when you are ready to make a signed App Store build. No build or submission has been started.
+
+The bundle identifier is com.dibellointeractive.ghostcourier. Change ios.bundleIdentifier in app.json before signing if you already use a different identifier for this app.

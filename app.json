@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "Ghost Courier",
+    "slug": "ghost-courier",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "icon": "./assets/icon.png",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.dibellointeractive.ghostcourier",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "776950df-6556-4fcd-84f8-d3f964c39b3d"
+      }
+    }
+  }
+}
