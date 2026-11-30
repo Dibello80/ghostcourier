@@ -43,6 +43,16 @@ export default function App() {
   const playShot = useGameCue(require('./generated/shot.wav'), configured, muted);
   const shimmer = useAudioPlayer(require('./generated/slip.wav'));
   const [slipping, setSlipping] = useState(false);
+  const mazeMotion = useAudioPlayer(require('./generated/maze-motion.wav'));
+  const [mazeMoving,setMazeMoving]=useState(false);
+  useEffect(()=>{mazeMotion.muted=muted;},[mazeMotion,muted]);
+  useEffect(()=>{
+    if(!configured||!mazeMoving)return;
+    let active=true;
+    mazeMotion.loop=true;
+    mazeMotion.seekTo(0).then(()=>{if(active)mazeMotion.play();}).catch(()=>{});
+    return ()=>{active=false;mazeMotion.pause();};
+  },[configured,mazeMoving,mazeMotion]);
   const lastRoute = useRef(null);
 
   useEffect(() => {
@@ -95,7 +105,8 @@ export default function App() {
     if (command?.type === 'orb') playOrb();
     if (command?.type === 'shot') playShot();
     if (command?.type === 'slip' && typeof command.value === 'boolean') setSlipping(command.value);
-    if (command?.type === 'stop') setRoute(null);
+    if (command?.type === 'mazeMotion' && typeof command.value === 'boolean') setMazeMoving(command.value);
+    if (command?.type === 'stop') {setRoute(null);setMazeMoving(false);}
     if (command?.type === 'route' && [0, 1, 2, 3, 4].includes(command.value)) setRoute(command.value);
     if (command?.type === 'mute' && typeof command.value === 'boolean') setMuted(command.value);
   }

@@ -2,7 +2,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 
 const source = await readFile(new URL('../game/music.js', import.meta.url), 'utf8');
-const { songs, deliveryNotes, hitNotes, pickupNotes, defeatNotes, orbNotes, shotNotes, slipLoop } = runInNewContext(source.slice(0, source.indexOf('const music =')) + '\n({ songs, deliveryNotes, hitNotes, pickupNotes, defeatNotes, orbNotes, shotNotes, slipLoop })');
+const { songs, deliveryNotes, hitNotes, pickupNotes, defeatNotes, orbNotes, shotNotes, slipLoop, mazeMotionNotes, mazeMotionLength } = runInNewContext(source.slice(0, source.indexOf('const music =')) + '\n({ songs, deliveryNotes, hitNotes, pickupNotes, defeatNotes, orbNotes, shotNotes, slipLoop, mazeMotionNotes, mazeMotionLength })');
 const folder = new URL('../generated/', import.meta.url);
 await mkdir(folder, { recursive: true });
 const rate = 22050;
@@ -43,7 +43,7 @@ for (const [index, song] of songs.entries()) {
 for (const [filename, notes, length] of [
   ['delivery.wav', deliveryNotes, .85], ['hit.wav', hitNotes, .3],
   ['pickup.wav', pickupNotes, .28], ['defeat.wav', defeatNotes, .35],
-  ['orb.wav', orbNotes, .51], ['shot.wav', shotNotes, .11],
+  ['maze-motion.wav', mazeMotionNotes, mazeMotionLength], ['orb.wav', orbNotes, .51], ['shot.wav', shotNotes, .11],
 ]) {
   const buffer = new Float32Array(Math.ceil(rate * length));
   for (const note of notes) tone(buffer, ...note);

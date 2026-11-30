@@ -47,10 +47,13 @@ const shotNotes = [
 // Integer cycles across the loop keep the shimmer seamless.
 const slipLoop = { length: .4, fundamental: 175, overtone: 350, tremolo: 2.5, gains: [.048, .020] };
 
+// Original two-pulse spectral movement loop, not sampled from another game.
+const mazeMotionNotes = [[67,0,.105,.16,'triangle'],[73,.115,.105,.14,'sine']];
+const mazeMotionLength=.23;
 const music = (() => {
   const native = window.ReactNativeWebView;
   const send = (type, value) => native.postMessage(JSON.stringify({ type, value }));
-  let shimmer;
+  let shimmer, motion=false, motionTimer;
   let context, master, bus, timer, song, next, step, muted = false;
   function tone(note, start, duration, gain, type, multiplier = 1, destination = bus) {
     if (!note) return;
@@ -142,8 +145,15 @@ const music = (() => {
       return oscillator;
     });
   }
+  function mazeMotion(active) {
+    if (active===motion) return;
+    motion=active;
+    if (native) {send('mazeMotion',active);return;}
+    clearInterval(motionTimer);
+    if(active){const pulse=()=>cue('mazeMotion',mazeMotionNotes);pulse();motionTimer=setInterval(pulse,mazeMotionLength*1000);}
+  }
   return {
-    play, stop, toggle, slip,
+    play, stop, toggle, slip, mazeMotion,
     delivery: () => cue('delivery', deliveryNotes),
     hit: () => cue('hit', hitNotes),
     pickup: () => cue('pickup', pickupNotes),

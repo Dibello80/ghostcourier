@@ -517,7 +517,7 @@ const mazeRows = [
  '###.##...##.###',
  '#...#.....#...#',
  '#.#.#.###.#.#.#',
- '#.#.........#.#',
+ 't.#.........#.t',
  '#.###.#.#.###.#',
  '#.....#.#.....#',
  '###.#.....#.###',
@@ -530,6 +530,12 @@ const mazeRows = [
 const mazeDirs = [[1,0],[-1,0],[0,1],[0,-1]];
 const mazeKey = (x,y) => x+','+y;
 const mazeOpen = (x,y) => !!mazeRows[y] && x>=0 && x<mazeRows[y].length && mazeRows[y][x]!=='#';
+const mazeTunnelRow=9, mazeWidth=15;
+function mazeNeighbor(x,y,dx,dy){
+ const u=x+dx,v=y+dy;
+ return [y===mazeTunnelRow&&v===y?(u+mazeWidth)%mazeWidth:u,v];
+}
+const mazeCanMove=(x,y,dx,dy)=>mazeOpen(...mazeNeighbor(x,y,dx,dy));
 const mazeCell=38, mazeLeft=3, mazeTop=132;
 let maze=null, mazeEntry=0, mazeSwipe=null;
 const mazeStart=[7,14], mazeExit=[7,1];
@@ -540,7 +546,7 @@ function mazeResetActors(){
  resetSpectralTrail();
  maze.p=mazeActor(...mazeStart,'courier');
  maze.enemies=mazeHomes.map((home,i)=>mazeActor(...home,['bat','hound','wisp'][i]));
- maze.desired=null; maze.invuln=2; maze.ready=1.2;
+ maze.desired=null; maze.moving=false; maze.invuln=2; maze.ready=1.2;
 }
 function mazeControls(on){
  canvas.closest('main').classList.toggle('maze-mode',on);
@@ -572,32 +578,37 @@ function mazeDistances(x,y){
  const dist=new Map([[mazeKey(x,y),0]]), queue=[[x,y]];
  for(let i=0;i<queue.length;i++){
   const [a,b]=queue[i], d=dist.get(mazeKey(a,b));
-  for(const [dx,dy] of mazeDirs){const u=a+dx,v=b+dy,k=mazeKey(u,v);if(mazeOpen(u,v)&&!dist.has(k)){dist.set(k,d+1);queue.push([u,v]);}}
+  for(const [dx,dy] of mazeDirs){const [u,v]=mazeNeighbor(a,b,dx,dy),k=mazeKey(u,v);if(mazeOpen(u,v)&&!dist.has(k)){dist.set(k,d+1);queue.push([u,v]);}}
  }return dist;
 }
 function mazeEnemyDir(e,i){
- const choices=mazeDirs.filter(([dx,dy])=>mazeOpen(e.x+dx,e.y+dy));
+ const choices=mazeDirs.filter(([dx,dy])=>mazeCanMove(e.x,e.y,dx,dy));
  if(!choices.length)return null;
  const nonReverse=choices.filter(([dx,dy])=>!e.dir||dx!==-e.dir[0]||dy!==-e.dir[1]);
  const options=nonReverse.length?nonReverse:choices;
  const dist=mazeDistances(maze.p.nx,maze.p.ny);
- const value=([dx,dy])=>dist.get(mazeKey(e.x+dx,e.y+dy))??999;
+ const value=([dx,dy])=>dist.get(mazeKey(...mazeNeighbor(e.x,e.y,dx,dy)))??999;
  // Distinct chase styles: hound pursues, bat sometimes wanders, wisp alternates.
  if(!maze.power && ((i===0&&Math.random()<.25)||(i===2&&Math.floor(maze.elapsed/5)%2===1)))return options[Math.floor(Math.random()*options.length)];
  return options.sort((a,b)=>maze.power?value(b)-value(a):value(a)-value(b))[0];
 }
 function mazeMove(a,dt,speed,choose,onArrival){
- let budget=dt*speed;
+ let budget=dt*speed; let moved=false;
  while(budget>0){
   if(a.x===a.nx&&a.y===a.ny){
-   const d=choose(); if(!d||!mazeOpen(a.x+d[0],a.y+d[1]))return;
-   a.dir=d; a.nx=a.x+d[0];a.ny=a.y+d[1];a.progress=0;
+   const d=choose(); if(!d||!mazeCanMove(a.x,a.y,...d))return moved;
+   a.dir=d; [a.nx,a.ny]=mazeNeighbor(a.x,a.y,...d);a.progress=0;
   }
-  const step=Math.min(budget,1-a.progress);a.progress+=step;budget-=step;
-  if(a.progress>=1-1e-8){a.x=a.nx;a.y=a.ny;a.progress=0;if(onArrival&&onArrival()===false)return;}
+  const step=Math.min(budget,1-a.progress);a.progress+=step;budget-=step; moved=moved||step>0;
+  if(a.progress>=1-1e-8){a.x=a.nx;a.y=a.ny;a.progress=0;if(onArrival&&onArrival()===false)return moved;}
  }
+ return moved;
 }
-function mazePos(a){return [a.x+(a.nx-a.x)*a.progress,a.y+(a.ny-a.y)*a.progress];}
+function mazePos(a){
+ let x=a.x+(a.dir?.[0]||0)*a.progress;
+ if(x<-.5)x+=mazeWidth;else if(x>=mazeWidth-.5)x-=mazeWidth;
+ return [x,a.y+(a.ny-a.y)*a.progress];
+}
 function mazeNotice(text){maze.notice=text;maze.noticeTime=2;status.value=text;}
 function mazeFinish(won){
  if(won){
@@ -622,15 +633,16 @@ function mazeCollect(){
 }
 function tickMaze(dt){
  maze.elapsed+=dt;maze.power=Math.max(0,maze.power-dt);maze.invuln=Math.max(0,maze.invuln-dt);maze.noticeTime-=dt;
- if(maze.ready>0){maze.ready-=dt;return;}
+ if(maze.ready>0){maze.moving=false;maze.ready-=dt;return;}
  const p=maze.p;
- mazeMove(p,dt,4.3,()=>[maze.desired,p.dir].find(d=>d&&mazeOpen(p.x+d[0],p.y+d[1])),mazeCollect);
+ maze.moving=mazeMove(p,dt,4.3,()=>[maze.desired,p.dir].find(d=>d&&mazeCanMove(p.x,p.y,...d)),mazeCollect);
  if(mode!=='maze')return;
  maze.enemies.forEach((e,i)=>{if(e.wait>0){e.wait-=dt;return;}mazeMove(e,dt,maze.power?2.0:[2.65,3.05,2.8][i],()=>mazeEnemyDir(e,i));});
  const [px,py]=mazePos(p);
  for(let i=0;i<maze.enemies.length;i++){
   const e=maze.enemies[i];if(e.wait>0)continue;const [x,y]=mazePos(e);
-  if(Math.hypot(px-x,py-y)>.64)continue;
+  const dx=Math.abs(px-x);
+  if(Math.hypot(Math.min(dx,mazeWidth-dx),py-y)>.64)continue;
   if(maze.power>0){score+=200;music.defeat();maze.enemies[i]=mazeActor(...mazeHomes[i],e.type);maze.enemies[i].wait=3;}
   else if(maze.invuln<=0){health--;music.hit();if(!health){mazeFinish(false);return;}mazeResetActors();mazeNotice(health+' hearts left');return;}
  }
@@ -834,6 +846,7 @@ function animate(now) {
   if(mode==='running') updateSpectralTrail(player.x,player.y-36,dt,1);
   else if(mode==='maze'){const [x,y]=mazePos(maze.p);updateSpectralTrail(mazeLeft+(x+.5)*mazeCell,mazeTop+(y+.5)*mazeCell,dt,.72);}
   else if(mode!=='done'&&mode!=='mazeDone')resetSpectralTrail();
+  music.mazeMotion(mode==='maze' && Boolean(maze?.moving));
   draw();
   updateObjective(now);
   requestAnimationFrame(animate);
