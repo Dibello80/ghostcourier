@@ -11,20 +11,32 @@ p{margin:.25em 0 .75em;line-height:1.35;font-size:clamp(13px,3.5vw,17px)}
 button{font:700 16px Georgia,serif;color:#241025;background:#f5ce91;border:1px solid #fff5d9;border-radius:6px;padding:9px 18px;min-height:42px;cursor:pointer}
 button:focus-visible{outline:3px solid #ffce70;outline-offset:-4px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#controls{position:absolute;bottom:2%;left:3%;right:3%;display:flex;justify-content:center;gap:5px;touch-action:none}
-#controls[hidden]{display:none}
-#controls button{min-width:44px;padding:8px 10px;touch-action:none;user-select:none}
-#phase[aria-pressed="true"]{background:#dac5ff}
-
+#thumb-zone{position:absolute;inset:50% 0 0;touch-action:none;user-select:none;-webkit-user-select:none}
+#thumb-zone[hidden]{display:none}
 #music{position:absolute;z-index:2;top:11%;right:4%;min-height:36px;padding:5px 9px;font-size:13px;background:#241832;color:#ffe0a8;border-color:#bc926e}
 
 /* Keep the controls comfortable for thumbs on phones and tablets. */
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 body{min-height:100%}
-main{width:min(100vw,64.57dvh,650px)}
-#controls{gap:8px}
-#controls button{min-width:48px;min-height:48px}
-@media (min-width:600px) {
-  #controls{justify-content:space-between;gap:12px}
-  #controls button{min-width:68px;min-height:56px;font-size:18px}
-}
+main{width:min(100vw,70dvh,760px);aspect-ratio:576/970;max-height:100dvh}
+#gamepad{position:absolute;bottom:max(2.2%,env(safe-area-inset-bottom));left:4%;right:4%;display:flex;align-items:center;justify-content:space-between;gap:16px;pointer-events:none}
+#gamepad[hidden]{display:none}
+#gamepad button{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;min-width:clamp(44px,12vw,75px);min-height:clamp(48px,13vw,80px);padding:0 6px;color:#fff4e3;background:#22173280;border:1px solid #f8dcff82;box-shadow:0 2px 8px #0c071b7a;font-family:system-ui,sans-serif}
+#gamepad button:active{background:#8553b2b0;border-color:#f9e5ff}
+#gamepad .pad-action{border-radius:50%;font-size:10px}
+.pad-action span{display:block;font-size:21px;line-height:1}
+.lantern-stick{position:relative;width:clamp(74px,23vw,130px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;background:radial-gradient(circle at 45% 40%,#8953aa42,#39204991 68%,#21162ca8);border:1px solid #f6c6ff;box-shadow:0 0 10px #bb61ffb3,inset 0 0 12px #bb61ff7a}
+.stick-ring{position:absolute;inset:8%;border:1px solid #e7b2fb61;border-radius:50%;pointer-events:none}
+.stick-cap{width:47%;aspect-ratio:1;position:relative;display:block;border-radius:50%;transform:translate(var(--stick-x,0px),var(--stick-y,0px));background:radial-gradient(circle at 40% 31%,#745184 0%,#40294f 54%,#25182f 60%,#5a366d 67%,#291932 74%);border:1px solid #d99cf2;box-shadow:0 5px 10px #100b19b0;pointer-events:none}
+.stick-cap::after{content:"";position:absolute;left:var(--lamp-x,50%);top:var(--lamp-y,15%);width:5px;height:5px;border-radius:50%;background:#ffdf8a;box-shadow:0 0 7px #ffa844;transform:translate(-50%,-50%)}
+.lantern-stick.is-held{box-shadow:0 0 14px #d386ffdd,inset 0 0 12px #bb61ff94}
+
+.action-pad{display:flex;align-items:flex-end;gap:clamp(5px,2vw,12px)}
+#gamepad .pad-action{position:relative;display:grid;place-content:center;gap:2px;padding:0;min-width:0;min-height:0;aspect-ratio:1;border:1px solid #f3beff;background:radial-gradient(circle at 38% 27%,#765084 0%,#3b2248 67%,#27152f 70%,#70477e 78%,#29182f 85%);box-shadow:0 5px 0 #24142e,0 7px 12px #10081bc0,0 0 8px #bd61eee0,inset 0 1px 5px #ffddff70;color:#ffe2ac;text-transform:uppercase;font-weight:750;letter-spacing:.045em}
+#gamepad .pad-action::after{content:"";position:absolute;top:12%;right:22%;width:4px;height:4px;border-radius:50%;background:#ffe4a0;box-shadow:0 0 6px #ffad40;pointer-events:none}
+#gamepad #jump-control{width:clamp(54px,16vw,83px)}
+#gamepad #slip-control{width:clamp(44px,13vw,68px);margin-bottom:clamp(25px,7vw,43px)}
+#gamepad .pad-action:active{transform:translateY(3px);box-shadow:0 2px 0 #24142e,0 3px 5px #10081bc0,inset 0 0 10px #ffcafa50}
+#gamepad #shoot-control{width:clamp(44px,13vw,68px);position:absolute;right:0;bottom:clamp(62px,18vw,95px)}
+#gamepad #shoot-control[hidden]{display:none}
+#shoot-control small{font-size:9px}

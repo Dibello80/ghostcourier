@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
@@ -8,6 +9,47 @@ const source = { html: game };
 const localNavigation = ({ url }) => url === 'about:blank';
 
 export default function App() {
+  const [route, setRoute] = useState(null);
+  const [muted, setMuted] = useState(false);
+  const [configured, setConfigured] = useState(false);
+  const first = useAudioPlayer(require('./generated/route-1.wav'));
+  const second = useAudioPlayer(require('./generated/route-2.wav'));
+  const third = useAudioPlayer(require('./generated/route-3.wav'));
+  const lastRoute = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' })
+      .catch(error => console.warn('Could not configure playback', error))
+      .then(() => { if (active) setConfigured(true); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!configured) return;
+    [first, second, third].forEach((player, index) => {
+      if (index === route) {
+        player.loop = true;
+        player.muted = muted;
+        if (lastRoute.current !== route) {
+          player.seekTo(0).catch(() => {});
+          player.play();
+        }
+      } else if (index === lastRoute.current) {
+        player.pause();
+      }
+    });
+    lastRoute.current = route;
+  }, [configured, first, second, third, route, muted]);
+
+  function onMessage(event) {
+    let command;
+    try { command = JSON.parse(event.nativeEvent.data); } catch { return; }
+    if (command?.type === 'stop') setRoute(null);
+    if (command?.type === 'route' && [0, 1, 2].includes(command.value)) setRoute(command.value);
+    if (command?.type === 'mute' && typeof command.value === 'boolean') setMuted(command.value);
+  }
+
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.screen}>
@@ -16,6 +58,7 @@ export default function App() {
           <WebView
             accessibilityLabel="Ghost Courier"
             source={source}
+            onMessage={onMessage}
             originWhitelist={['about:blank']}
             onShouldStartLoadWithRequest={localNavigation}
             javaScriptEnabled

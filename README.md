@@ -1,6 +1,6 @@
 # Ghost Courier for iPhone and iPad
 
-Expo SDK 58 project. The native app bundles all three routes, the artwork, music, scoring, hearts, and touch controls. Once installed, it plays offline.
+Expo SDK 58 project. The native app bundles all three routes, the artwork, music, scoring, hearts, and translucent touch controls. Hold the Lantern joystick to move, and tap Jump or Slip. You can also use the original one-thumb gestures above the controls. Once installed, it plays offline.
 
 ## From the VS Code terminal
 
@@ -29,3 +29,7 @@ Register each iPhone and iPad using the registration link from the second comman
 The production profile is separate from the internal testing profile. Use `npx eas-cli@latest build --platform ios --profile production` when you are ready to make a signed App Store build. No build or submission has been started.
 
 The bundle identifier is com.dibellointeractive.ghostcourier. Change ios.bundleIdentifier in app.json before signing if you already use a different identifier for this app.
+
+## Spirit shots and music
+
+Collect the glowing Spirit Orb on each route for five shots. Tap Shoot (or press Z) to fire in the direction you face. The iOS app plays its soundtrack through native audio with Silent mode playback enabled. Use the in-game Music button to mute it.

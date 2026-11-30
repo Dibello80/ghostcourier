@@ -2,13 +2,13 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
 const read = (name, encoding) => readFile(new URL('game/' + name, root), encoding);
-const [index, css, music, gameplay, original, routes] = await Promise.all([
+const [index, css, music, gameplay, original, routes, enemies] = await Promise.all([
   read('index.html', 'utf8'), read('styles.css', 'utf8'), read('music.js', 'utf8'),
-  read('game.js', 'utf8'), read('assets/original.png'), read('assets/routes.png'),
+  read('game.js', 'utf8'), read('assets/original.png'), read('assets/routes.png'), read('assets/enemies.png'),
 ]);
 
-const images = { original, routes };
-const inlineGame = gameplay.replace(/\.\/assets\/(original|routes)\.png/g,
+const images = { original, routes, enemies };
+const inlineGame = gameplay.replace(/\.\/assets\/(original|routes|enemies)\.png/g,
   (_, name) => 'data:image/png;base64,' + images[name].toString('base64'));
 
 const inlineScript = (html, name, script) => html.replace(

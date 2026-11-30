@@ -9,6 +9,8 @@ const songs = [
 ];
 
 const music = (() => {
+  const native = window.ReactNativeWebView;
+  const send = (type, value) => native.postMessage(JSON.stringify({ type, value }));
   let context, master, bus, timer, song, next, step, muted = false;
   function tone(note, start, duration, gain, type, multiplier = 1) {
     if (!note) return;
@@ -37,6 +39,7 @@ const music = (() => {
     }
   }
   function stop() {
+    if (native) { send("stop"); return; }
     clearInterval(timer);
     if (!bus) return;
     const old = bus;
@@ -45,6 +48,7 @@ const music = (() => {
     setTimeout(() => old.disconnect(), 220);
   }
   function play(index) {
+    if (native) { send("route", index); return; }
     stop();
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (!Audio) return;
@@ -65,6 +69,7 @@ const music = (() => {
   }
   function toggle() {
     muted = !muted;
+    if (native) send("mute", muted);
     if (master) master.gain.setTargetAtTime(muted ? 0 : .72, context.currentTime, .045);
     return muted;
   }
