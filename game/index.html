@@ -22,10 +22,10 @@
     <button id="jump-control" class="pad-action"><span aria-hidden="true">↑</span>Jump</button>
   </div>
 </nav>
-<div class="panel">
-  <h1 id="heading">The midnight route</h1>
-  <p id="instructions">Drag the Lantern stick to move. Tap Jump to clear gaps and Slip to pass through glowing walls. Find a Spirit Orb to unlock five shots. When a hound crouches, get ready to jump. Reach the mailbox to finish each route.</p>
-  <button id="start">Start route</button>
+<button id="route-menu" hidden>Menu</button><div class="panel">
+  <h1 id="heading">Midnight Dispatch</h1>
+  <p id="instructions">Drag the Lantern stick to move. Tap Jump to clear gaps and Slip to pass through glowing walls. Find a Spirit Orb to unlock five shots. When a hound crouches, get ready to jump. Collect the required letters and reach the mailbox to finish each route.</p>
+  <button id="start">Start delivery path</button><div id="dispatch"><details><summary>Level select · Testing</summary><label for="routes">World </label><select id="routes"></select> <button id="test-world">Test route</button></details></div>
 </div>
 <output class="sr-only" id="status" aria-live="polite"></output>
 </main>

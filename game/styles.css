@@ -40,3 +40,12 @@ main{width:min(100vw,70dvh,760px);aspect-ratio:576/970;max-height:100dvh}
 #gamepad #shoot-control{width:clamp(44px,13vw,68px);position:absolute;right:0;bottom:clamp(62px,18vw,95px)}
 #gamepad #shoot-control[hidden]{display:none}
 #shoot-control small{font-size:9px}
+
+main,canvas,#gamepad{touch-action:none;-webkit-touch-callout:none}.panel{background:linear-gradient(155deg,#35223cf7,#150f23fa 75%);border:1px solid #d19a62;border-radius:18px;box-shadow:0 10px 34px #080412ba,inset 0 0 0 4px #e3b37710;max-height:85%;overflow:auto}#heading{color:#ffe4ac}#start{width:100%;background:linear-gradient(#ffe4ad,#e6ac67)}details{margin-top:12px;border-top:1px solid #ac86695e;padding-top:10px}summary{cursor:pointer;color:#efc8a2;margin-bottom:6px}#routes{font-size:16px;padding:7px}#route-menu{position:absolute;z-index:2;top:11%;left:4%;min-height:36px;padding:5px 10px;font-size:13px;background:#241832;color:#ffe0a8}
+
+/* Keep iOS text selection and touch callouts off the game surface. */
+main {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

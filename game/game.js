@@ -16,6 +16,8 @@ const art = new Image();
 art.src = './assets/original.png';
 const routeArt = new Image();
 routeArt.src = './assets/routes.png';
+const newWorldArt = new Image();
+newWorldArt.src = './assets/rooftop-worlds.png';
 const enemyArt = new Image();
 enemyArt.src = './assets/enemies.png';
 const backdrop = document.createElement('canvas');
@@ -78,40 +80,7 @@ const W = 576;
 const zoom = 1.10;
 const viewWidth = W / zoom;
 const musicButton = document.querySelector('#music');
-const levels = [
-  {
-    name: 'Lantern Lane', orb: { x: 806, y: 450 }, patrolSpeed: .86, pursuit: 0, end: 2240, mailbox: 2130, checkpoint: { x: 1225, y: 752 },
-    platforms: [
-      [0,1165,489,'street'], [552,848,296,'roof'], [1175,1500,752,'cellar'],
-      [1490,1620,675,'cellar'], [1610,1850,590,'cellar'], [1710,2240,489,'street'],
-    ],
-    wall: { x: 1344, end: 1380, top: 545, bottom: 752 },
-    mail: [[305,455],[692,259],[1430,713]],
-    enemies: [['bat',464,420,0],['hound',1010,462,88],['bat',1960,409,30],['wisp',795,245,26]],
-  },
-  {
-    name: 'Rooftop Row', orb: { x: 1900, y: 450 }, patrolSpeed: 1.24, pursuit: 18, end: 2310, mailbox: 2200, checkpoint: { x: 1360, y: 752 },
-    platforms: [
-      [0,560,489,'street'], [480,728,396,'roof'], [677,924,307,'roof'],
-      [880,1150,397,'roof'], [1060,1320,489,'street'], [1335,1595,752,'cellar'],
-      [1550,1760,669,'cellar'], [1710,1930,581,'cellar'], [1845,2310,489,'street'],
-    ],
-    wall: { x: 1450, end: 1485, top: 540, bottom: 752 },
-    mail: [[263,452],[798,273],[1520,713]],
-    enemies: [['wisp',360,450,36],['bat',610,345,28],['bat',1010,335,40],['hound',2040,462,118]],
-  },
-  {
-    name: 'Hollow Crossing', orb: { x: 2120, y: 450 }, patrolSpeed: 1.60, pursuit: 32, end: 2520, mailbox: 2420, checkpoint: { x: 1250, y: 752 },
-    platforms: [
-      [0,450,489,'street'], [505,760,489,'street'], [748,990,412,'roof'],
-      [946,1200,489,'street'], [1218,1480,752,'cellar'], [1540,1735,752,'cellar'],
-      [1700,1910,666,'cellar'], [1870,2115,577,'cellar'], [2020,2520,489,'street'],
-    ],
-    wall: { x: 1372, end: 1410, top: 540, bottom: 752 },
-    mail: [[328,453],[870,377],[1610,713]],
-    enemies: [['bat',380,414,23],['wisp',655,450,42],['bat',1040,407,38],['wisp',1650,711,27],['hound',2260,462,118]],
-  },
-].map(level => ({
+const levels = [{"name":"Lantern Lane","orb":{"x":806,"y":450},"patrolSpeed":0.86,"pursuit":0,"end":2240,"mailbox":2130,"checkpoint":{"x":1225,"y":752},"platforms":[[0,1165,489,"street"],[552,848,296,"roof"],[1175,1500,752,"cellar"],[1490,1620,675,"cellar"],[1610,1850,590,"cellar"],[1710,2240,489,"street"]],"wall":{"x":1344,"end":1380,"top":545,"bottom":752},"mail":[[305,455],[692,259],[1430,713]],"enemies":[["bat",464,420,0],["hound",1010,462,88],["bat",1960,409,30],["wisp",795,245,26]],"required":1},{"name":"Rooftop Row","orb":{"x":1580,"y":289},"patrolSpeed":1.24,"pursuit":18,"end":2310,"mailbox":2200,"checkpoint":{"x":1220,"y":251},"platforms":[[0,470,489,"street"],[430,700,410,"roof"],[650,890,330,"roof"],[850,1140,251,"roof"],[1200,1440,251,"roof"],[1500,1720,325,"roof"],[1760,1990,405,"roof"],[1950,2310,489,"street"]],"wall":{"x":1330,"end":1363,"top":130,"bottom":251},"mail":[[245,455],[1030,219],[1620,293]],"enemies":[["wisp",570,369,26],["bat",1300,199,33],["hound",2070,462,80]],"required":2},{"name":"Hollow Crossing","orb":{"x":1490,"y":469},"patrolSpeed":1.6,"pursuit":32,"end":2520,"mailbox":2420,"checkpoint":{"x":460,"y":752},"platforms":[[0,360,489,"street"],[365,720,752,"cellar"],[770,1020,752,"cellar"],[980,1220,670,"cellar"],[1185,1410,587,"cellar"],[1375,1620,505,"cellar"],[1580,1780,424,"roof"],[1855,2060,424,"roof"],[2020,2520,489,"street"]],"wall":{"x":630,"end":672,"top":540,"bottom":752},"mail":[[260,452],[850,718],[1930,392]],"enemies":[["bat",520,701,34],["wisp",890,710,35],["bat",1270,535,38],["hound",2190,462,100]],"required":3},{"name":"Chimney Steps","end":2600,"mailbox":2490,"checkpoint":{"x":1390,"y":752},"platforms":[[0,480,489,"street"],[520,745,421,"roof"],[775,1010,347,"roof"],[1060,1320,417,"roof"],[1340,1610,752,"cellar"],[1600,1790,668,"cellar"],[1770,1980,578,"cellar"],[1940,2600,489,"street"]],"patrolSpeed":1.7,"pursuit":36,"wall":{"x":1492,"end":1536,"top":520,"bottom":752},"orb":{"x":2050,"y":451},"mail":[[330,452],[877,310],[1570,715],[624,387]],"enemies":[["bat",660,373,27],["wisp",920,311,24],["bat",1170,367,42],["hound",2330,462,99]],"required":4},{"name":"Bellmaker’s Rooftops","end":2800,"mailbox":2690,"checkpoint":{"x":1330,"y":336},"platforms":[[0,350,489,"street"],[405,625,414,"roof"],[690,925,339,"roof"],[985,1200,260,"roof"],[1260,1510,336,"roof"],[1570,1780,260,"roof"],[1840,2035,340,"roof"],[2090,2320,414,"roof"],[2370,2800,489,"street"]],"patrolSpeed":1.85,"pursuit":40,"wall":{"x":1420,"end":1470,"top":176,"bottom":336},"orb":{"x":2110,"y":377},"mail":[[266,456],[827,306],[1090,227],[1680,226],[2490,456]],"enemies":[["bat",535,360,32],["wisp",854,295,30],["bat",1365,281,38],["wisp",1930,298,30],["hound",2590,462,98]],"required":5},{"name":"Raven’s Belfry","end":3080,"mailbox":2970,"checkpoint":{"x":1680,"y":752},"platforms":[[0,401,489,"street"],[470,642,415,"roof"],[707,893,337,"roof"],[964,1150,260,"roof"],[1240,1425,320,"roof"],[1480,1610,408,"roof"],[1633,1880,752,"cellar"],[1951,2110,752,"cellar"],[2080,2260,658,"cellar"],[2220,2440,564,"cellar"],[2410,3080,489,"street"]],"patrolSpeed":2,"pursuit":45,"wall":{"x":1780,"end":1845,"top":540,"bottom":752},"orb":{"x":2500,"y":451},"mail":[[320,452],[1050,225],[2020,715],[560,381],[1340,286],[2590,455]],"enemies":[["wisp",558,377,32],["bat",800,281,35],["wisp",1048,220,28],["bat",1350,263,38],["wisp",2036,711,24],["hound",2780,462,103]],"required":6}].map(level => ({
   ...level,
   platforms: level.platforms.map(([x,end,y,type]) => ({x,end,y,type})),
   mail: level.mail.map(([x,y]) => ({x,y})),
@@ -163,9 +132,11 @@ function startRun(index = 0, carriedScore = 0) {
   spawn(false);
   mode = 'running';
   panel.hidden = true;
+  document.querySelector('#route-menu').hidden = false;
+  document.querySelector('#dispatch').hidden = true;
   thumbZone.hidden = gamepad.hidden = false;
-  music.play(index);
-  message(level.name);
+  music.play(index % 3);
+  message(level.name + ' · Find ' + level.required + (level.required === 1 ? ' letter' : ' letters'));
 }
 
 function requestJump() {
@@ -231,12 +202,12 @@ function updateHound(enemy, dt) {
   if (enemy.state === 'idle' && Math.abs(playerDistance) < 148 && Math.abs(player.y - 489) < 75) {
     enemy.facing = Math.sign(playerDistance) || -1;
     enemy.state = 'warning';
-    enemy.timer = [.55, .43, .32][levelIndex];
+    enemy.timer = [.55, .43, .32, .30, .27, .24][levelIndex];
   } else if (enemy.state === 'warning' && enemy.timer <= 0) {
     enemy.state = 'charging';
     enemy.timer = .65;
   } else if (enemy.state === 'charging') {
-    const next = enemy.position + enemy.facing * [185, 235, 285][levelIndex] * dt;
+    const next = enemy.position + enemy.facing * [185, 235, 285, 305, 325, 345][levelIndex] * dt;
     enemy.position = Math.max(enemy.x - enemy.range, Math.min(enemy.x + enemy.range, next));
     if (enemy.position !== next || enemy.timer <= 0) {
       enemy.state = 'recovering';
@@ -352,7 +323,7 @@ function tick(dt) {
   }
   if (!checkpoint && p.y === level.checkpoint.y && p.grounded && Math.abs(p.x - level.checkpoint.x) < 155) {
     checkpoint = true;
-    message('Cellar checkpoint');
+    message('Route checkpoint');
   }
   if (p.y > 870) {
     damage(true);
@@ -373,11 +344,18 @@ function tick(dt) {
     }
   });
   if (Math.abs(p.x - level.mailbox) < 22 && p.y > 434 && p.y <= 490) {
+    const missing = (level.required ?? 0) - collected.size;
+    if (missing > 0) {
+      checkpoint = false;
+      spawn(false);
+      message('Return trip · Find ' + missing + (missing === 1 ? ' more letter' : ' more letters'));
+      return;
+    }
     score += 500;
     const lastLevel = levelIndex === levels.length - 1;
     showResult(lastLevel ? 'All routes delivered!' : 'Mail delivered!',
       level.name + ' · +500 delivery points · Score ' + score.toLocaleString(),
-      lastLevel ? 'Play again' : 'Next level', lastLevel ? () => startRun() : () => startRun(levelIndex + 1, score));
+      testing || lastLevel ? 'Back to dispatch' : 'Next level', testing || lastLevel ? openDispatch : () => startRun(levelIndex + 1, score));
     music.delivery();
   }
   const desired = Math.max(0, Math.min(level.end - viewWidth, p.x - 188));
@@ -457,9 +435,10 @@ function draw() {
     ctx.save();
     ctx.translate(i*W-offset,0);
     if ((first+i)%2) {ctx.translate(W,0);ctx.scale(-1,1);}
-    const panelWidth = routeArt.naturalWidth / 3;
-    const sourceX = levelIndex * panelWidth + 5;
-    ctx.drawImage(routeArt,sourceX,0,panelWidth-10,routeArt.naturalHeight,0,-85,W,977);
+    const artForLevel = levelIndex < 3 ? routeArt : newWorldArt;
+    const panelWidth = artForLevel.naturalWidth / 3;
+    const sourceX = (levelIndex % 3) * panelWidth + 5;
+    ctx.drawImage(artForLevel,sourceX,0,panelWidth-10,artForLevel.naturalHeight,0,-85,W,977);
     ctx.restore();
   }
   ctx.fillStyle='#100c253f';ctx.fillRect(0,-85,W,977);
@@ -511,7 +490,7 @@ function draw() {
   write('♥'.repeat(health)+'♡'.repeat(3-health),287,48,29);
   write('SCORE '+score.toLocaleString(),456,47,20);
   write(level.name,115,74,17);
-  write('✉ '+collected.size+' / 3',451,74,18);
+  write('✉ '+collected.size+' / '+level.mail.length,451,74,18);
   if(noticeTime>0) write(notice, W/2,113,24);
 }
 
@@ -524,7 +503,22 @@ function animate(now) {
 }
 
 start.disabled=true;
-start.onclick=()=>startRun();
+const routes = document.querySelector('#routes');
+levels.forEach((route, index) => routes.add(new Option((index + 1) + ' · ' + route.name, index)));
+let testing = false;
+function openDispatch() {
+  mode = 'title';
+  setPhase(0); music.stop(); clearInput();
+  panel.hidden = document.querySelector('#dispatch').hidden = false;
+  thumbZone.hidden = gamepad.hidden = document.querySelector('#route-menu').hidden = true;
+  heading.textContent = 'Midnight Dispatch';
+  instructions.textContent = 'Move with the lantern, Jump over gaps and Slip through glowing walls. Collect the required letters and reach the mailbox.';
+  start.textContent = 'Start delivery path';
+  start.onclick = () => { testing = false; startRun(0); };
+}
+document.querySelector('#test-world').onclick = () => { testing = true; startRun(Number(routes.value)); };
+document.querySelector('#route-menu').onclick = openDispatch;
+start.onclick = () => { testing = false; startRun(0); };
 // The point where the thumb lands is neutral. Horizontal steering stays
 // active during vertical gestures, so one thumb can run and jump together.
 thumbZone.addEventListener('pointerdown', event => {
@@ -589,7 +583,9 @@ function steer(event) {
 }
 
 joystick.addEventListener('pointerdown', event => {
-  if (mode !== 'running' || stick || event.button !== 0) return;
+  if (mode !== 'running' || event.button !== 0) return;
+  event.preventDefault();
+  resetStick();
   thumb = null;
   joystick.setPointerCapture(event.pointerId);
   stick = { id: event.pointerId, direction: 0 };
@@ -623,12 +619,28 @@ window.addEventListener('keydown',event=>{
 });
 window.addEventListener('keyup',event=>held.delete(actionFor(event)));
 window.addEventListener('blur', clearInput);
+window.addEventListener('pageshow', clearInput);
+for (const type of ['pointerup','pointercancel']) {
+  window.addEventListener(type, event => {
+    if (stick?.id === event.pointerId) resetStick();
+    if (thumb?.id === event.pointerId) finishThumb(event);
+  });
+}
+const gameSurface = canvas.closest('main');
+for (const type of ['selectstart', 'contextmenu']) {
+  gameSurface.addEventListener(type, event => {
+    if (!event.target.closest('select')) event.preventDefault();
+  });
+}
+document.addEventListener('gesturestart', event => {
+  if (mode === 'running') event.preventDefault();
+}, {passive:false});
 musicButton.addEventListener('click', () => {
   const muted = music.toggle();
   musicButton.textContent = muted ? 'Music off' : 'Music on';
   musicButton.setAttribute('aria-pressed', String(muted));
 });
-Promise.all([art.decode(), routeArt.decode(), enemyArt.decode()]).then(()=>{
+Promise.all([art.decode(), routeArt.decode(), newWorldArt.decode(), enemyArt.decode()]).then(()=>{
   prepareArt();
   start.disabled=false;
   requestAnimationFrame(animate);
