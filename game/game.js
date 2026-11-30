@@ -80,8 +80,9 @@ const W = 576;
 const zoom = 1.10;
 const viewWidth = W / zoom;
 const musicButton = document.querySelector('#music');
-const levels = [{"name":"Lantern Lane","orb":{"x":806,"y":450},"patrolSpeed":0.86,"pursuit":0,"end":2240,"mailbox":2130,"checkpoint":{"x":1225,"y":752},"platforms":[[0,1165,489,"street"],[552,848,296,"roof"],[1175,1500,752,"cellar"],[1490,1620,675,"cellar"],[1610,1850,590,"cellar"],[1710,2240,489,"street"]],"wall":{"x":1344,"end":1380,"top":545,"bottom":752},"mail":[[305,455],[692,259],[1430,713]],"enemies":[["bat",464,420,0],["hound",1010,462,88],["bat",1960,409,30],["wisp",795,245,26]],"required":1},{"name":"Rooftop Row","orb":{"x":1580,"y":289},"patrolSpeed":1.24,"pursuit":18,"end":2310,"mailbox":2200,"checkpoint":{"x":1220,"y":251},"platforms":[[0,470,489,"street"],[430,700,410,"roof"],[650,890,330,"roof"],[850,1140,251,"roof"],[1200,1440,251,"roof"],[1500,1720,325,"roof"],[1760,1990,405,"roof"],[1950,2310,489,"street"]],"wall":{"x":1330,"end":1363,"top":130,"bottom":251},"mail":[[245,455],[1030,219],[1620,293]],"enemies":[["wisp",570,369,26],["bat",1300,199,33],["hound",2070,462,80]],"required":2},{"name":"Hollow Crossing","orb":{"x":1490,"y":469},"patrolSpeed":1.6,"pursuit":32,"end":2520,"mailbox":2420,"checkpoint":{"x":460,"y":752},"platforms":[[0,360,489,"street"],[365,720,752,"cellar"],[770,1020,752,"cellar"],[980,1220,670,"cellar"],[1185,1410,587,"cellar"],[1375,1620,505,"cellar"],[1580,1780,424,"roof"],[1855,2060,424,"roof"],[2020,2520,489,"street"]],"wall":{"x":630,"end":672,"top":540,"bottom":752},"mail":[[260,452],[850,718],[1930,392]],"enemies":[["bat",520,701,34],["wisp",890,710,35],["bat",1270,535,38],["hound",2190,462,100]],"required":3},{"name":"Chimney Steps","end":2600,"mailbox":2490,"checkpoint":{"x":1390,"y":752},"platforms":[[0,480,489,"street"],[520,745,421,"roof"],[775,1010,347,"roof"],[1060,1320,417,"roof"],[1340,1610,752,"cellar"],[1600,1790,668,"cellar"],[1770,1980,578,"cellar"],[1940,2600,489,"street"]],"patrolSpeed":1.7,"pursuit":36,"wall":{"x":1492,"end":1536,"top":520,"bottom":752},"orb":{"x":2050,"y":451},"mail":[[330,452],[877,310],[1570,715],[624,387]],"enemies":[["bat",660,373,27],["wisp",920,311,24],["bat",1170,367,42],["hound",2330,462,99]],"required":4},{"name":"Bellmaker’s Rooftops","end":2800,"mailbox":2690,"checkpoint":{"x":1330,"y":336},"platforms":[[0,350,489,"street"],[405,625,414,"roof"],[690,925,339,"roof"],[985,1200,260,"roof"],[1260,1510,336,"roof"],[1570,1780,260,"roof"],[1840,2035,340,"roof"],[2090,2320,414,"roof"],[2370,2800,489,"street"]],"patrolSpeed":1.85,"pursuit":40,"wall":{"x":1420,"end":1470,"top":176,"bottom":336},"orb":{"x":2110,"y":377},"mail":[[266,456],[827,306],[1090,227],[1680,226],[2490,456]],"enemies":[["bat",535,360,32],["wisp",854,295,30],["bat",1365,281,38],["wisp",1930,298,30],["hound",2590,462,98]],"required":5},{"name":"Raven’s Belfry","end":3080,"mailbox":2970,"checkpoint":{"x":1680,"y":752},"platforms":[[0,401,489,"street"],[470,642,415,"roof"],[707,893,337,"roof"],[964,1150,260,"roof"],[1240,1425,320,"roof"],[1480,1610,408,"roof"],[1633,1880,752,"cellar"],[1951,2110,752,"cellar"],[2080,2260,658,"cellar"],[2220,2440,564,"cellar"],[2410,3080,489,"street"]],"patrolSpeed":2,"pursuit":45,"wall":{"x":1780,"end":1845,"top":540,"bottom":752},"orb":{"x":2500,"y":451},"mail":[[320,452],[1050,225],[2020,715],[560,381],[1340,286],[2590,455]],"enemies":[["wisp",558,377,32],["bat",800,281,35],["wisp",1048,220,28],["bat",1350,263,38],["wisp",2036,711,24],["hound",2780,462,103]],"required":6}].map(level => ({
+const levels = [{"name":"Lantern Lane","orb":{"x":806,"y":450},"patrolSpeed":0.86,"pursuit":0,"end":2240,"mailbox":2130,"checkpoint":{"x":1225,"y":752},"platforms":[[0,1165,489,"street"],[552,848,296,"roof"],[1175,1500,752,"cellar"],[1490,1620,675,"cellar"],[1610,1850,590,"cellar"],[1710,2240,489,"street"]],"wall":{"x":1344,"end":1380,"top":545,"bottom":752},"mail":[[305,455],[692,259],[1430,713]],"enemies":[["bat",464,420,0],["hound",1010,462,88],["bat",1960,409,30],["wisp",795,245,26]]},{"name":"Rooftop Row","orb":{"x":1580,"y":289},"patrolSpeed":1.24,"pursuit":18,"end":2310,"mailbox":2200,"checkpoint":{"x":1220,"y":251},"platforms":[[0,470,489,"street"],[430,700,410,"roof"],[650,890,330,"roof"],[850,1140,251,"roof"],[1200,1440,251,"roof"],[1500,1720,325,"roof"],[1760,1990,405,"roof"],[1950,2310,489,"street"]],"wall":{"x":1330,"end":1363,"top":130,"bottom":251},"mail":[[245,455],[1030,219],[1620,293],[570,378]],"enemies":[["wisp",570,369,26],["bat",1300,199,33],["hound",2070,462,80]]},{"name":"Hollow Crossing","orb":{"x":1490,"y":469},"patrolSpeed":1.6,"pursuit":32,"end":2520,"mailbox":2420,"checkpoint":{"x":460,"y":752},"platforms":[[0,360,489,"street"],[365,720,752,"cellar"],[770,1020,752,"cellar"],[980,1220,670,"cellar"],[1185,1410,587,"cellar"],[1375,1620,505,"cellar"],[1580,1780,424,"roof"],[1855,2060,424,"roof"],[2020,2520,489,"street"]],"wall":{"x":630,"end":672,"top":540,"bottom":752},"mail":[[260,452],[850,718],[1930,392],[1100,638],[1710,392]],"enemies":[["bat",520,701,34],["wisp",890,710,35],["bat",1270,535,38],["hound",2190,462,100]]},{"name":"Chimney Steps","end":2600,"mailbox":2490,"checkpoint":{"x":1390,"y":752},"platforms":[[0,480,489,"street"],[520,745,421,"roof"],[775,1010,347,"roof"],[1060,1320,417,"roof"],[1340,1610,752,"cellar"],[1600,1790,668,"cellar"],[1770,1980,578,"cellar"],[1940,2600,489,"street"]],"patrolSpeed":1.7,"pursuit":36,"wall":{"x":1492,"end":1536,"top":520,"bottom":752},"orb":{"x":2050,"y":451},"mail":[[330,452],[877,310],[1570,715],[624,387],[1840,546],[1210,385]],"enemies":[["bat",660,373,27],["wisp",920,311,24],["bat",1170,367,42],["hound",2330,462,99]]},{"name":"Bellmaker’s Rooftops","end":2800,"mailbox":2690,"checkpoint":{"x":1330,"y":336},"platforms":[[0,350,489,"street"],[405,625,414,"roof"],[690,925,339,"roof"],[985,1200,260,"roof"],[1260,1510,336,"roof"],[1570,1780,260,"roof"],[1840,2035,340,"roof"],[2090,2320,414,"roof"],[2370,2800,489,"street"]],"patrolSpeed":1.85,"pursuit":40,"wall":{"x":1420,"end":1470,"top":176,"bottom":336},"orb":{"x":2110,"y":377},"mail":[[266,456],[827,306],[1090,227],[1680,226],[2490,456],[1965,306],[2220,382]],"enemies":[["bat",535,360,32],["wisp",854,295,30],["bat",1365,281,38],["wisp",1930,298,30],["hound",2590,462,98]]},{"name":"Raven’s Belfry","end":3080,"mailbox":2970,"checkpoint":{"x":1680,"y":752},"platforms":[[0,401,489,"street"],[470,642,415,"roof"],[707,893,337,"roof"],[964,1150,260,"roof"],[1240,1425,320,"roof"],[1480,1610,408,"roof"],[1633,1880,752,"cellar"],[1951,2110,752,"cellar"],[2080,2260,658,"cellar"],[2220,2440,564,"cellar"],[2410,3080,489,"street"]],"patrolSpeed":2,"pursuit":45,"wall":{"x":1780,"end":1845,"top":540,"bottom":752},"orb":{"x":2500,"y":451},"mail":[[320,452],[1050,225],[2020,715],[560,381],[1340,286],[2590,455],[2310,530],[790,305]],"enemies":[["wisp",558,377,32],["bat",800,281,35],["wisp",1048,220,28],["bat",1350,263,38],["wisp",2036,711,24],["hound",2780,462,103]]}].map(level => ({
   ...level,
+  required: level.mail.length,
   platforms: level.platforms.map(([x,end,y,type]) => ({x,end,y,type})),
   mail: level.mail.map(([x,y]) => ({x,y})),
 }));
@@ -94,6 +95,8 @@ let player, mode = 'title', checkpoint = false, collected = new Set();
 let camera = 0, time = 0, last = 0;
 let jumpBuffer = 0, coyote = 0, phase = 0, cooldown = 0;
 let notice = '', noticeTime = 0;
+const routeIntroFade = .45;
+let routeIntro = '', routeIntroTime = 0;
 
 function message(text) {
   notice = text;
@@ -136,7 +139,10 @@ function startRun(index = 0, carriedScore = 0) {
   document.querySelector('#dispatch').hidden = true;
   thumbZone.hidden = gamepad.hidden = false;
   music.play(index % 3);
-  message(level.name + ' · Find ' + level.required + (level.required === 1 ? ' letter' : ' letters'));
+  routeIntro = 'Find ' + level.required + (level.required === 1 ? ' letter' : ' letters');
+  routeIntroTime = 1.3;
+  noticeTime = 0;
+  status.value = level.name + '. ' + routeIntro;
 }
 
 function requestJump() {
@@ -184,16 +190,24 @@ function updateBolts(dt) {
         x >= min - 23 && x <= max + 23 && Math.abs(bolt.y - enemy.y - 9) < 24;
     });
     if (target) {
-      target.defeated = true;
-      music.defeat();
-      score += 150;
-      message('Spirit shot · +150');
+      defeatEnemy(target, 'Spirit shot');
       return false;
     }
     bolt.x = next;
     bolt.life -= dt;
     return bolt.life > 0;
   });
+}
+
+function defeatEnemy(enemy, label) {
+  enemy.defeated = true;
+  music.defeat();
+  if (!enemy.scored) {
+    enemy.scored = true;
+    score += 150;
+    label += ' · +150';
+  }
+  message(label);
 }
 
 function updateHound(enemy, dt) {
@@ -267,7 +281,18 @@ function tick(dt) {
   const { wall, platforms, mail } = level;
   time += dt;
   for (const enemy of enemies) {
-    if (!enemy.defeated && enemy.type === 'hound') updateHound(enemy, dt);
+    if (enemy.defeated) {
+      const margin = enemy.range + level.pursuit + 64;
+      if (enemy.x + margin < camera || enemy.x - margin > camera + viewWidth) {
+        enemy.defeated = false;
+        enemy.position = enemy.x;
+        enemy.state = 'idle';
+        enemy.timer = 0;
+        enemy.facing = -1;
+      }
+    } else if (enemy.type === 'hound') {
+      updateHound(enemy, dt);
+    }
   }
   jumpBuffer -= dt;
   coyote = p.grounded ? .085 : coyote - dt;
@@ -276,6 +301,7 @@ function tick(dt) {
   invulnerable -= dt;
   hitStun -= dt;
   noticeTime -= dt;
+  routeIntroTime -= dt;
   updateBolts(dt);
   const keyboard = Number(held.has('right')) - Number(held.has('left'));
   const direction = keyboard || stick?.direction || thumb?.direction || 0;
@@ -302,10 +328,7 @@ function tick(dt) {
     if (stomped) {
       p.y = stomped.y;
       p.vy = -642;
-      stomped.defeated = true;
-      music.defeat();
-      score += 150;
-      message((stomped.type === 'bat' ? 'Bat bounce' : stomped.type === 'hound' ? 'Hound stomp' : 'Wisp stomp') + ' · +150');
+      defeatEnemy(stomped, stomped.type === 'bat' ? 'Bat bounce' : stomped.type === 'hound' ? 'Hound stomp' : 'Wisp stomp');
     } else {
       const landing = platforms.find(s => p.x + 11 > s.x && p.x - 11 < s.end && oldY <= s.y && p.y >= s.y);
       if (landing) {
@@ -419,7 +442,7 @@ function draw() {
   if (mode === 'title') {
     ctx.drawImage(backdrop,0,0);
     ctx.fillStyle='#252222';ctx.fillRect(270,142,86,34);
-    write('0 / 3',313,171,33);
+    write(levels.length + ' ROUTES', 313, 165, 16);
     drawGhost(408,421,performance.now());
     return;
   }
@@ -490,8 +513,22 @@ function draw() {
   write('♥'.repeat(health)+'♡'.repeat(3-health),287,48,29);
   write('SCORE '+score.toLocaleString(),456,47,20);
   write(level.name,115,74,17);
-  write('✉ '+collected.size+' / '+level.mail.length,451,74,18);
-  if(noticeTime>0) write(notice, W/2,113,24);
+  const lettersTowardGoal = Math.min(collected.size, level.required);
+  write('✉ ' + lettersTowardGoal + ' / ' + level.required, 451, 74, 18);
+  if (mode === 'running' && routeIntroTime > 0) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, routeIntroTime / routeIntroFade);
+    ctx.font = '700 29px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#160f26';
+    ctx.strokeText(routeIntro, W / 2, 456);
+    write(routeIntro, W / 2, 456, 29);
+    ctx.restore();
+  } else if (noticeTime > 0) {
+    write(notice, W / 2, 155, 24);
+  }
 }
 
 function animate(now) {
