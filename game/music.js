@@ -6,6 +6,8 @@ const songs = [
     bass: [43,46,39,41], overtones: .16, beat: true },
   { step: .32, voice: 'triangle', melody: [52,0,59,53,0,64,62,59,50,57,60,0,55,58,61,0],
     bass: [40,40,38,43], overtones: .35, beat: true },
+  { step: .19, voice: 'triangle', melody: [57,64,69,64,60,67,72,67,58,65,70,65,56,63,68,63,57,64,69,72,74,72,69,64,55,62,67,70,68,65,64,0], bass: [45,48,46,44,45,45,43,40], overtones: .22, beat: true },
+  { step: .26, voice: 'triangle', melody: [69,76,72,76,71,74,68,0,69,76,81,76,77,72,74,0,67,74,71,74,65,72,69,72,68,71,74,71,76,74,71,0], bass: [45,40,45,41,43,41,40,40], overtones: .34, beat: false },
 ];
 
 const deliveryNotes = [

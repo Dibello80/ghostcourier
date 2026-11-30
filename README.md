@@ -33,3 +33,9 @@ The bundle identifier is com.dibellointeractive.ghostcourier. Change ios.bundleI
 ## Spirit shots and music
 
 Collect the glowing Spirit Orb on each route for five shots. Tap Shoot (or press Z) to fire in the direction you face. The iOS app plays its soundtrack through native audio with Silent mode playback enabled. Use the in-game Music button to mute it.
+
+## Special stage: The Phantom Maze
+
+Complete the six normal routes and choose **Enter the Phantom Maze** after the last delivery. For quick testing, select **Special stage · The Phantom Maze (Testing)** from the dispatch testing menu. Swipe on the maze, use the original lantern joystick, or use arrow keys/WASD. Collect all 127 souls, then return to the mailbox. Four power orbs grant eight seconds of enemy-defeating power. Losing a heart preserves collected souls; losing all three hearts allows a full maze retry. The special stage includes its own original arcade-style music. The existing six route definitions are unchanged.
+
+Run `node scripts/test-maze.cjs` from the project root for the simulated gameplay checks. Run `npm run bundle:game` before starting Expo; use `npx expo start --tunnel --clear` for testing on a different network.

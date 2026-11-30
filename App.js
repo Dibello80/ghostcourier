@@ -33,6 +33,8 @@ export default function App() {
   const first = useAudioPlayer(require('./generated/route-1.wav'));
   const second = useAudioPlayer(require('./generated/route-2.wav'));
   const third = useAudioPlayer(require('./generated/route-3.wav'));
+  const fourth = useAudioPlayer(require('./generated/route-4.wav'));
+  const menuTheme = useAudioPlayer(require('./generated/route-5.wav'));
   const playDelivery = useGameCue(require('./generated/delivery.wav'), configured, muted);
   const playHit = useGameCue(require('./generated/hit.wav'), configured, muted);
   const playPickup = useGameCue(require('./generated/pickup.wav'), configured, muted);
@@ -53,7 +55,7 @@ export default function App() {
 
   useEffect(() => {
     if (!configured) return;
-    [first, second, third].forEach((player, index) => {
+    [first, second, third, fourth, menuTheme].forEach((player, index) => {
       if (index === route) {
         player.loop = true;
         player.muted = muted;
@@ -66,7 +68,7 @@ export default function App() {
       }
     });
     lastRoute.current = route;
-  }, [configured, first, second, third, route, muted]);
+  }, [configured, first, second, third, fourth, menuTheme, route, muted]);
 
   useEffect(() => { shimmer.muted = muted; }, [shimmer, muted]);
 
@@ -94,7 +96,7 @@ export default function App() {
     if (command?.type === 'shot') playShot();
     if (command?.type === 'slip' && typeof command.value === 'boolean') setSlipping(command.value);
     if (command?.type === 'stop') setRoute(null);
-    if (command?.type === 'route' && [0, 1, 2].includes(command.value)) setRoute(command.value);
+    if (command?.type === 'route' && [0, 1, 2, 3, 4].includes(command.value)) setRoute(command.value);
     if (command?.type === 'mute' && typeof command.value === 'boolean') setMuted(command.value);
   }
 

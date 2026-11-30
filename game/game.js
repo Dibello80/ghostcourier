@@ -128,6 +128,7 @@ function spawn(atCellar) {
 }
 
 function startRun(index = 0, carriedScore = 0) {
+  mazeControls(false);
   levelIndex = index;
   level = levels[index];
   score = entryScore = carriedScore;
@@ -398,6 +399,11 @@ function tick(dt) {
     }
     score += 500;
     const lastLevel = levelIndex === levels.length - 1;
+    if(lastLevel && !testing){
+      showResult('Mail delivered!', 'A mysterious portal has opened…', 'Enter the Phantom Maze', () => startMaze(score));
+      music.delivery();
+      return;
+    }
     showResult(lastLevel ? 'All routes delivered!' : 'Mail delivered!',
       level.name + ' · +500 delivery points · Score ' + score.toLocaleString(),
       testing || lastLevel ? 'Back to dispatch' : 'Next level', testing || lastLevel ? openDispatch : () => startRun(levelIndex + 1, score));
@@ -460,7 +466,179 @@ function drawEnemy(enemy) {
   ctx.restore();
 }
 
+
+// Special stage: independent grid simulation; the six platform routes are untouched.
+const mazeRows = [
+ '###############',
+ '#.............#',
+ '#.###.###.###.#',
+ '#o#...#.#...#o#',
+ '#.#.###.###.#.#',
+ '#.............#',
+ '###.##...##.###',
+ '#...#.....#...#',
+ '#.#.#.###.#.#.#',
+ '#.#.........#.#',
+ '#.###.#.#.###.#',
+ '#.....#.#.....#',
+ '###.#.....#.###',
+ '#o..#.###.#..o#',
+ '#.#.........#.#',
+ '#.###.###.###.#',
+ '#.............#',
+ '###############',
+];
+const mazeDirs = [[1,0],[-1,0],[0,1],[0,-1]];
+const mazeKey = (x,y) => x+','+y;
+const mazeOpen = (x,y) => !!mazeRows[y] && x>=0 && x<mazeRows[y].length && mazeRows[y][x]!=='#';
+const mazeCell=35, mazeLeft=25.5, mazeTop=160;
+let maze=null, mazeEntry=0, mazeSwipe=null;
+const mazeStart=[7,14], mazeExit=mazeStart;
+let portalTime=0;
+const mazeHomes=[[5,5],[11,11],[7,7]];
+function mazeActor(x,y,type){return {x,y,nx:x,ny:y,progress:0,dir:null,type,wait:0};}
+function mazeResetActors(){
+ maze.p=mazeActor(...mazeStart,'courier');
+ maze.enemies=mazeHomes.map((home,i)=>mazeActor(...home,['bat','hound','wisp'][i]));
+ maze.desired=null; maze.invuln=2; maze.ready=1.2;
+}
+function mazeControls(on){
+ canvas.closest('main').classList.toggle('maze-mode',on);
+ joystick.setAttribute('aria-label',on?'Lantern joystick. Move in four directions.':'Analog joystick. Drag left or right to move.');
+}
+function startMaze(carriedScore=0){
+ mazeEntry=carriedScore; score=carriedScore; health=3;
+ const letters=new Set(), orbs=new Set();
+ mazeRows.forEach((row,y)=>[...row].forEach((c,x)=>{
+  if(c==='o')orbs.add(mazeKey(x,y));
+  if(c==='.' && ![mazeStart,...mazeHomes].some(([a,b])=>a===x&&b===y))letters.add(mazeKey(x,y));
+ }));
+ maze={letters,orbs,total:letters.size,power:0,letter:false,elapsed:0,notice:'',noticeTime:0};
+ mazeResetActors(); clearInput(); mazeSwipe=null; setPhase(0); setAmmo(0);
+ portalTime=0; mode='mazeIntro'; mazeControls(true); panel.hidden=true; objective.hidden=true;
+ document.querySelector('#route-menu').hidden=false;
+ document.querySelector('#dispatch').hidden=true;
+ thumbZone.hidden=true; gamepad.hidden=true;
+ music.stop(); status.value='Special level: The Phantom Maze. Collect every letter and return to the mailbox.';
+}
+function mazeDirection(dx,dy){if(mode==='maze'&&Math.max(Math.abs(dx),Math.abs(dy))>.14)maze.desired=Math.abs(dx)>=Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)];}
+function mazeDistances(x,y){
+ const dist=new Map([[mazeKey(x,y),0]]), queue=[[x,y]];
+ for(let i=0;i<queue.length;i++){
+  const [a,b]=queue[i], d=dist.get(mazeKey(a,b));
+  for(const [dx,dy] of mazeDirs){const u=a+dx,v=b+dy,k=mazeKey(u,v);if(mazeOpen(u,v)&&!dist.has(k)){dist.set(k,d+1);queue.push([u,v]);}}
+ }return dist;
+}
+function mazeEnemyDir(e,i){
+ const choices=mazeDirs.filter(([dx,dy])=>mazeOpen(e.x+dx,e.y+dy));
+ if(!choices.length)return null;
+ const nonReverse=choices.filter(([dx,dy])=>!e.dir||dx!==-e.dir[0]||dy!==-e.dir[1]);
+ const options=nonReverse.length?nonReverse:choices;
+ const dist=mazeDistances(maze.p.nx,maze.p.ny);
+ const value=([dx,dy])=>dist.get(mazeKey(e.x+dx,e.y+dy))??999;
+ // Distinct chase styles: hound pursues, bat sometimes wanders, wisp alternates.
+ if(!maze.power && ((i===0&&Math.random()<.25)||(i===2&&Math.floor(maze.elapsed/5)%2===1)))return options[Math.floor(Math.random()*options.length)];
+ return options.sort((a,b)=>maze.power?value(b)-value(a):value(a)-value(b))[0];
+}
+function mazeMove(a,dt,speed,choose,onArrival){
+ let budget=dt*speed;
+ while(budget>0){
+  if(a.x===a.nx&&a.y===a.ny){
+   const d=choose(); if(!d||!mazeOpen(a.x+d[0],a.y+d[1]))return;
+   a.dir=d; a.nx=a.x+d[0];a.ny=a.y+d[1];a.progress=0;
+  }
+  const step=Math.min(budget,1-a.progress);a.progress+=step;budget-=step;
+  if(a.progress>=1-1e-8){a.x=a.nx;a.y=a.ny;a.progress=0;if(onArrival&&onArrival()===false)return;}
+ }
+}
+function mazePos(a){return [a.x+(a.nx-a.x)*a.progress,a.y+(a.ny-a.y)*a.progress];}
+function mazeNotice(text){maze.notice=text;maze.noticeTime=2;status.value=text;}
+function mazeFinish(won){
+ mode='mazeDone';music.stop();clearInput();mazeControls(false);gamepad.hidden=true;
+ heading.textContent=won?'All routes delivered!':'Out of hearts';
+ instructions.textContent=won?'All letters delivered safely. Score: '+score.toLocaleString():'Retry The Phantom Maze with three hearts.';
+ start.textContent=won?'Back to dispatch':'Retry special stage';
+ start.onclick=won?openDispatch:()=>startMaze(mazeEntry);
+ panel.hidden=false;status.value=heading.textContent;
+ if(won)music.delivery();
+}
+function mazeCollect(){
+ const k=mazeKey(maze.p.x,maze.p.y);
+ if(maze.letters.delete(k)){score+=10;music.pickup();if(!maze.letters.size)mazeNotice('All letters found! Return to the mailbox.');}
+ if(maze.orbs.delete(k)){maze.power=8;music.orb();mazeNotice('Spirit power · Chase enemies!');}
+ if(!maze.letters.size&&k===mazeKey(...mazeExit)){maze.letter=true;score+=500;mazeFinish(true);return false;}
+}
+function tickMaze(dt){
+ maze.elapsed+=dt;maze.power=Math.max(0,maze.power-dt);maze.invuln=Math.max(0,maze.invuln-dt);maze.noticeTime-=dt;
+ if(maze.ready>0){maze.ready-=dt;return;}
+ const p=maze.p;
+ mazeMove(p,dt,4.3,()=>[maze.desired,p.dir].find(d=>d&&mazeOpen(p.x+d[0],p.y+d[1])),mazeCollect);
+ if(mode!=='maze')return;
+ maze.enemies.forEach((e,i)=>{if(e.wait>0){e.wait-=dt;return;}mazeMove(e,dt,maze.power?2.0:[2.65,3.05,2.8][i],()=>mazeEnemyDir(e,i));});
+ const [px,py]=mazePos(p);
+ for(let i=0;i<maze.enemies.length;i++){
+  const e=maze.enemies[i];if(e.wait>0)continue;const [x,y]=mazePos(e);
+  if(Math.hypot(px-x,py-y)>.64)continue;
+  if(maze.power>0){score+=200;music.defeat();maze.enemies[i]=mazeActor(...mazeHomes[i],e.type);maze.enemies[i].wait=3;}
+  else if(maze.invuln<=0){health--;music.hit();if(!health){mazeFinish(false);return;}mazeResetActors();mazeNotice(health+' hearts left');return;}
+ }
+}
+function drawMaze(){
+ ctx.drawImage(newWorldArt,0,0,newWorldArt.naturalWidth/3,newWorldArt.naturalHeight,0,0,576,892);
+ ctx.fillStyle='#0b0714c9';ctx.fillRect(0,0,576,892);
+ for(let y=0;y<mazeRows.length;y++)for(let x=0;x<mazeRows[y].length;x++){
+  const left=mazeLeft+x*mazeCell,top=mazeTop+y*mazeCell,c=mazeRows[y][x];
+  ctx.fillStyle='#151024';ctx.fillRect(left,top,mazeCell,mazeCell);
+  if(c==='#'){ctx.drawImage(art,220,623,36,35,left,top,mazeCell,mazeCell);ctx.strokeStyle='#926b9a';ctx.lineWidth=.65;ctx.strokeRect(left+.5,top+.5,mazeCell-1,mazeCell-1);}
+  else if(maze.letters.has(mazeKey(x,y))){ctx.save();ctx.translate(left+17.5,top+17.5);ctx.scale(.48,.48);envelope(0,0);ctx.restore();}
+  else if(maze.orbs.has(mazeKey(x,y))){ctx.shadowColor='#7deaff';ctx.shadowBlur=10;ctx.fillStyle='#b9f7ff';ctx.beginPath();ctx.arc(left+17.5,top+17.5,7,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;}
+ }
+ const center=(x,y)=>[mazeLeft+(x+.5)*mazeCell,mazeTop+(y+.5)*mazeCell];
+ const [mx,my]=center(...mazeExit);ctx.globalAlpha=maze.letters.size?.55:1;ctx.drawImage(art,584,438,75,115,mx-12,my-17,24,35);ctx.globalAlpha=1;
+ if(!maze.letters.size&&!maze.letter){ctx.strokeStyle='#ffdfa0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(mx,my,16+2*Math.sin(maze.elapsed*6),0,Math.PI*2);ctx.stroke();}
+ maze.enemies.forEach((e,i)=>{if(e.wait>0)return;const [x,y]=center(...mazePos(e));const f=enemyFrames[e.type][Number(Math.sin(maze.elapsed*9+i)>.35)];ctx.save();ctx.translate(x,y);ctx.scale(e.dir?.[0]===-1?-1:1,1);if(maze.power){ctx.globalAlpha=.65;ctx.shadowColor='#7deaff';ctx.shadowBlur=10;}const w=e.type==='bat'?42:36,h=e.type==='wisp'?39:32;ctx.drawImage(enemyArt,...f.source,-w/2,-h/2,w,h);ctx.restore();});
+ const [px,py]=center(...mazePos(maze.p));ctx.save();ctx.translate(px,py);ctx.scale(maze.p.dir?.[0]===-1?-1:1,1);ctx.globalAlpha=maze.invuln>0&&Math.sin(maze.elapsed*24)>0?.45:1;ctx.shadowColor=maze.power?'#7deaff':'#c4a3ff';ctx.shadowBlur=maze.power?15:5;ctx.drawImage(ghost,-22,-20,44,40);ctx.restore();
+ ctx.fillStyle='#160f26ec';ctx.fillRect(18,18,540,71);ctx.strokeStyle='#bd824d';ctx.strokeRect(18,18,540,71);
+ write('SPECIAL STAGE',105,47,18);write('♥'.repeat(health)+'♡'.repeat(3-health),287,48,29);write('SCORE '+score.toLocaleString(),456,47,19);
+ write('The Phantom Maze',143,74,19);write('LETTERS '+(maze.total-maze.letters.size)+' / '+maze.total,451,74,18);
+ write(maze.noticeTime>0?maze.notice:maze.power>0?'Spirit power · '+Math.ceil(maze.power)+'s':maze.letters.size?'Collect all letters':'Return to the mailbox',288,812,21);
+ write(maze.ready>0?'Get ready…':'Swipe or use joystick',385,849,18);
+}
+
+// Decorative lettering is confined to the special-stage introduction.
+function spookyTitle(text,x,y,size){
+ ctx.save();ctx.font='700 '+size+'px Papyrus, Georgia, serif';ctx.textAlign='center';
+ ctx.lineJoin='round';ctx.strokeStyle='#40234d';ctx.lineWidth=3;
+ ctx.shadowColor='#b477e8';ctx.shadowBlur=16;ctx.fillStyle='#ffe0a8';
+ ctx.strokeText(text,x,y);ctx.fillText(text,x,y);ctx.restore();
+}
+function drawMazeIntro(){
+ const t=portalTime, p=Math.min(1,t/2.4);
+ ctx.fillStyle='#10091e';ctx.fillRect(0,0,576,892);
+ if(t<2.4){
+  ctx.save();ctx.translate(288,446);ctx.rotate(t*2.7);
+  for(let arm=0;arm<4;arm++){
+   ctx.beginPath();ctx.strokeStyle=['#a76ee7','#7359b9','#d0adff','#e6bd79'][arm];ctx.lineWidth=4;
+   for(let j=0;j<=180;j++){const angle=j*.095+arm*Math.PI/2;const r=j*2.6*(.7+p*.5);const x=Math.cos(angle)*r,y=Math.sin(angle)*r;if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();
+  }
+  ctx.restore();
+  // Use exactly the same extracted mailman sprite as regular gameplay.
+  // Keep his face and mailbag upright and recognizable as he enters the vortex.
+  ctx.save();ctx.translate(288,446);
+  const orbit=62*Math.sin(Math.PI*p);ctx.translate(Math.cos(t*5)*orbit,Math.sin(t*5)*orbit);
+  ctx.rotate(.18*Math.sin(t*5));const scale=1.65*Math.max(.025,1-p*p);ctx.scale(scale,scale);
+  ctx.shadowColor='#c4a3ff';ctx.shadowBlur=18;
+  ctx.drawImage(ghost,-ghost.width/2,-ghost.height/2);ctx.restore();
+  write('Beyond the veil…',288,690,26);
+ }else{
+  spookyTitle('SPECIAL LEVEL',288,320,30);spookyTitle('The Phantom Maze',288,385,43);
+  write('Collect every letter',288,480,25);write('Return to the mailbox',288,520,25);
+  write('Avoid the creatures of the maze',288,575,21);
+ }
+}
 function draw() {
+  if(mode==='mazeIntro'){drawMazeIntro();return;}
+  if(mode==='maze'||mode==='mazeDone'){drawMaze();return;}
   if (mode === 'title') {
     ctx.drawImage(backdrop,0,0);
     ctx.fillStyle='#252222';ctx.fillRect(270,142,86,34);
@@ -545,6 +723,8 @@ function animate(now) {
   const dt=Math.min(.025,last?(now-last)/1000:0);
   last=now;
   if(mode==='running') tick(dt);
+  else if(mode==='maze') tickMaze(dt);
+  else if(mode==='mazeIntro'){portalTime+=dt;if(portalTime>=5.2){mode='maze';gamepad.hidden=false;music.play(3);}}
   draw();
   updateObjective(now);
   requestAnimationFrame(animate);
@@ -553,10 +733,12 @@ function animate(now) {
 start.disabled=true;
 const routes = document.querySelector('#routes');
 levels.forEach((route, index) => routes.add(new Option((index + 1) + ' · ' + route.name, index)));
+routes.add(new Option('Special stage · The Phantom Maze (Testing)', 'maze'));
 let testing = false;
 function openDispatch() {
   mode = 'title';
-  setPhase(0); music.stop(); clearInput();
+  mazeControls(false);
+  setPhase(0); music.play(4); clearInput();
   panel.hidden = document.querySelector('#dispatch').hidden = false;
   thumbZone.hidden = gamepad.hidden = document.querySelector('#route-menu').hidden = true;
   heading.textContent = 'Midnight Dispatch';
@@ -564,7 +746,7 @@ function openDispatch() {
   start.textContent = 'Start delivery path';
   start.onclick = () => { testing = false; startRun(0); };
 }
-document.querySelector('#test-world').onclick = () => { testing = true; startRun(Number(routes.value)); };
+document.querySelector('#test-world').onclick = () => { testing = true; if(routes.value==='maze')startMaze();else startRun(Number(routes.value)); };
 document.querySelector('#route-menu').onclick = openDispatch;
 start.onclick = () => { testing = false; startRun(0); };
 // The point where the thumb lands is neutral. Horizontal steering stays
@@ -627,11 +809,12 @@ function steer(event) {
   y /= limit;
   const deadZone = .14;
   stick.direction = Math.sign(x) * Math.max(0, (Math.abs(x) - deadZone) / (1 - deadZone));
+  mazeDirection(x,y);
   drawStick(x * range, y * range);
 }
 
 joystick.addEventListener('pointerdown', event => {
-  if (mode !== 'running' || event.button !== 0) return;
+  if ((mode !== 'running' && mode !== 'maze') || event.button !== 0) return;
   event.preventDefault();
   resetStick();
   thumb = null;
@@ -657,6 +840,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) clear
 const keys={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'jump',' ':'jump',x:'phase',z:'shoot'};
 const actionFor=event=>keys[event.key]??keys[event.key.toLowerCase()];
 window.addEventListener('keydown',event=>{
+  if(mode==='maze'){const d={ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1]}[event.key]||null;if(d){event.preventDefault();mazeDirection(...d);}return;}
   const action=actionFor(event);
   if(mode!=='running'||!action)return;
   event.preventDefault();
@@ -674,6 +858,9 @@ for (const type of ['pointerup','pointercancel']) {
     if (thumb?.id === event.pointerId) finishThumb(event);
   });
 }
+canvas.addEventListener('pointerdown',e=>{if(mode==='maze'&&e.button===0){canvas.setPointerCapture(e.pointerId);mazeSwipe={id:e.pointerId,x:e.clientX,y:e.clientY};}});
+canvas.addEventListener('pointermove',e=>{if(mode==='maze'&&mazeSwipe?.id===e.pointerId){const dx=e.clientX-mazeSwipe.x,dy=e.clientY-mazeSwipe.y;if(Math.hypot(dx,dy)>12){mazeDirection(dx,dy);mazeSwipe.x=e.clientX;mazeSwipe.y=e.clientY;}}});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(mazeSwipe?.id===e.pointerId)mazeSwipe=null;});
 const gameSurface = canvas.closest('main');
 for (const type of ['selectstart', 'contextmenu']) {
   gameSurface.addEventListener(type, event => {
@@ -681,8 +868,10 @@ for (const type of ['selectstart', 'contextmenu']) {
   });
 }
 document.addEventListener('gesturestart', event => {
-  if (mode === 'running') event.preventDefault();
+  if (mode === 'running' || mode === 'maze') event.preventDefault();
 }, {passive:false});
+let menuAudioGesture=false;
+document.addEventListener('pointerdown',()=>{if(!menuAudioGesture&&mode==='title'){menuAudioGesture=true;music.play(4);}}, {once:true});
 musicButton.addEventListener('click', () => {
   const muted = music.toggle();
   musicButton.textContent = muted ? 'Music off' : 'Music on';
@@ -691,5 +880,6 @@ musicButton.addEventListener('click', () => {
 Promise.all([art.decode(), routeArt.decode(), newWorldArt.decode(), enemyArt.decode()]).then(()=>{
   prepareArt();
   start.disabled=false;
+  music.play(4);
   requestAnimationFrame(animate);
 }).catch(()=>{instructions.textContent='The artwork could not load. Reopen this file in a browser.';});

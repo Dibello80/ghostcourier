@@ -53,3 +53,11 @@ main {
 /* Objective is a separate overlay, independent of canvas rendering. */
 #route-objective{position:absolute;z-index:3;top:37%;left:0;width:100%;text-align:center;transform:translateY(-50%);pointer-events:none;background:none;color:#ffe2ab;font:700 clamp(20px,5vw,34px) Georgia,serif;text-shadow:0 2px 3px #160f26,0 0 6px #160f26;}
 #route-objective[hidden]{display:none!important;}
+
+/* Maze uses the original lantern, with platform actions hidden. */
+.maze-mode #gamepad .action-pad{display:none;}
+.maze-mode #gamepad{bottom:1%;}
+.maze-mode #joystick{width:clamp(56px,16vw,86px);}
+
+/* Gothic dispatch heading; preserve the illustrated Ghost Courier logo. */
+#heading{font-family:Papyrus,Georgia,serif;letter-spacing:.025em;text-shadow:0 2px 0 #44234e,0 0 12px #ad76d58c;}
