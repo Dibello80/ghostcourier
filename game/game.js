@@ -136,7 +136,8 @@ function spawn(atCellar) {
   bolts = [];
   player = { ...(atCellar ? level.checkpoint : { x: 75, y: 489 }), vx: 0, vy: 0, grounded: true, facing: 1 };
   camera = Math.max(0, player.x - 200);
-  phase = cooldown = jumpBuffer = coyote = hitStun = 0;
+  setPhase(0);
+  cooldown = jumpBuffer = coyote = hitStun = 0;
 }
 
 function startRun(index = 0, carriedScore = 0) {
@@ -171,9 +172,15 @@ function requestJump() {
   if (mode === 'running') jumpBuffer = .14;
 }
 
+function setPhase(duration) {
+  const wasActive = phase > 0;
+  phase = Math.max(0, duration);
+  if (wasActive !== (phase > 0)) music.slip(phase > 0);
+}
+
 function usePhase() {
   if (mode !== 'running' || cooldown > 0) return;
-  phase = .62;
+  setPhase(.62);
   cooldown = 1.15;
 }
 
@@ -189,6 +196,7 @@ function shoot() {
   setAmmo(ammo - 1);
   shotDelay = .23;
   bolts.push({ x: player.x, y: player.y - 32, velocity: player.facing * 465, life: .70 });
+  music.shot();
 }
 
 function updateBolts(dt) {
@@ -206,6 +214,7 @@ function updateBolts(dt) {
     });
     if (target) {
       target.defeated = true;
+      music.defeat();
       score += 150;
       message('Spirit shot · +150');
       return false;
@@ -249,6 +258,7 @@ function enemyX(enemy) {
 
 function showResult(title, detail, label, next) {
   mode = 'done';
+  setPhase(0);
   music.stop();
   heading.textContent = title;
   instructions.textContent = detail;
@@ -264,6 +274,7 @@ function showResult(title, detail, label, next) {
 function damage(pit, enemy) {
   if (invulnerable > 0 && !pit) return;
   health--;
+  music.hit();
   if (!health) {
     showResult('Out of hearts', 'Score: ' + score.toLocaleString() + '. Retry this route with three hearts.',
       'Retry level', () => startRun(levelIndex, entryScore));
@@ -289,7 +300,7 @@ function tick(dt) {
   }
   jumpBuffer -= dt;
   coyote = p.grounded ? .085 : coyote - dt;
-  phase -= dt;
+  if (phase > 0) setPhase(phase - dt);
   cooldown -= dt;
   invulnerable -= dt;
   hitStun -= dt;
@@ -321,6 +332,7 @@ function tick(dt) {
       p.y = stomped.y;
       p.vy = -642;
       stomped.defeated = true;
+      music.defeat();
       score += 150;
       message((stomped.type === 'bat' ? 'Bat bounce' : stomped.type === 'hound' ? 'Hound stomp' : 'Wisp stomp') + ' · +150');
     } else {
@@ -348,12 +360,14 @@ function tick(dt) {
   }
   if (!orbTaken && Math.abs(p.x - level.orb.x) < 30 && Math.abs(p.y - 32 - level.orb.y) < 35) {
     orbTaken = true;
+    music.orb();
     setAmmo(5);
     message('Spirit Orb · 5 shots');
   }
   mail.forEach((letter, i) => {
     if (!collected.has(i) && Math.abs(p.x - letter.x) < 31 && Math.abs(p.y - 31 - letter.y) < 34) {
       collected.add(i);
+      music.pickup();
       score += 100;
       message('Lost letter · +100');
     }
@@ -364,6 +378,7 @@ function tick(dt) {
     showResult(lastLevel ? 'All routes delivered!' : 'Mail delivered!',
       level.name + ' · +500 delivery points · Score ' + score.toLocaleString(),
       lastLevel ? 'Play again' : 'Next level', lastLevel ? () => startRun() : () => startRun(levelIndex + 1, score));
+    music.delivery();
   }
   const desired = Math.max(0, Math.min(level.end - viewWidth, p.x - 188));
   camera += (desired - camera) * Math.min(1, dt * 7);

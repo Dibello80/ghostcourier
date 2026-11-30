@@ -8,6 +8,24 @@ import game from './generated/game';
 const source = { html: game };
 const localNavigation = ({ url }) => url === 'about:blank';
 
+function useGameCue(source, configured, muted) {
+  const player = useAudioPlayer(source);
+  const [plays, setPlays] = useState(0);
+
+  useEffect(() => { player.muted = muted; }, [player, muted]);
+
+  useEffect(() => {
+    if (!configured || plays === 0) return;
+    let current = true;
+    player.seekTo(0).then(() => {
+      if (current) player.play();
+    }).catch(() => {});
+    return () => { current = false; };
+  }, [configured, plays, player]);
+
+  return () => setPlays(count => count + 1);
+}
+
 export default function App() {
   const [route, setRoute] = useState(null);
   const [muted, setMuted] = useState(false);
@@ -15,6 +33,14 @@ export default function App() {
   const first = useAudioPlayer(require('./generated/route-1.wav'));
   const second = useAudioPlayer(require('./generated/route-2.wav'));
   const third = useAudioPlayer(require('./generated/route-3.wav'));
+  const playDelivery = useGameCue(require('./generated/delivery.wav'), configured, muted);
+  const playHit = useGameCue(require('./generated/hit.wav'), configured, muted);
+  const playPickup = useGameCue(require('./generated/pickup.wav'), configured, muted);
+  const playDefeat = useGameCue(require('./generated/defeat.wav'), configured, muted);
+  const playOrb = useGameCue(require('./generated/orb.wav'), configured, muted);
+  const playShot = useGameCue(require('./generated/shot.wav'), configured, muted);
+  const shimmer = useAudioPlayer(require('./generated/slip.wav'));
+  const [slipping, setSlipping] = useState(false);
   const lastRoute = useRef(null);
 
   useEffect(() => {
@@ -42,9 +68,31 @@ export default function App() {
     lastRoute.current = route;
   }, [configured, first, second, third, route, muted]);
 
+  useEffect(() => { shimmer.muted = muted; }, [shimmer, muted]);
+
+  useEffect(() => {
+    if (!configured || !slipping) return;
+    let active = true;
+    shimmer.loop = true;
+    shimmer.seekTo(0).then(() => {
+      if (active) shimmer.play();
+    }).catch(() => {});
+    return () => {
+      active = false;
+      shimmer.pause();
+    };
+  }, [configured, slipping, shimmer]);
+
   function onMessage(event) {
     let command;
     try { command = JSON.parse(event.nativeEvent.data); } catch { return; }
+    if (command?.type === 'delivery') playDelivery();
+    if (command?.type === 'hit') playHit();
+    if (command?.type === 'pickup') playPickup();
+    if (command?.type === 'defeat') playDefeat();
+    if (command?.type === 'orb') playOrb();
+    if (command?.type === 'shot') playShot();
+    if (command?.type === 'slip' && typeof command.value === 'boolean') setSlipping(command.value);
     if (command?.type === 'stop') setRoute(null);
     if (command?.type === 'route' && [0, 1, 2].includes(command.value)) setRoute(command.value);
     if (command?.type === 'mute' && typeof command.value === 'boolean') setMuted(command.value);
