@@ -8,11 +8,49 @@ const songs = [
     bass: [40,40,38,43], overtones: .35, beat: true },
 ];
 
+const deliveryNotes = [
+  [72, 0, .20, .16, 'sine'],
+  [76, .09, .24, .14, 'triangle'],
+  [79, .18, .29, .13, 'sine'],
+  [84, .28, .50, .12, 'sine'],
+  [72, .28, .42, .06, 'sine'],
+];
+
+const hitNotes = [
+  [49, 0, .12, .21, 'triangle'],
+  [41, .045, .21, .19, 'sine'],
+];
+
+const pickupNotes = [
+  [81, 0, .10, .105, 'sine'],
+  [88, .062, .18, .12, 'sine'],
+];
+const defeatNotes = [
+  [55, 0, .12, .17, 'triangle'],
+  [67, .047, .16, .15, 'triangle'],
+  [74, .105, .21, .095, 'sine'],
+];
+
+const orbNotes = [
+  [60, 0, .19, .10, 'triangle'],
+  [67, .08, .22, .12, 'sine'],
+  [72, .16, .27, .14, 'triangle'],
+  [79, .21, .28, .10, 'sine'],
+];
+const shotNotes = [
+  [76, 0, .065, .24, 'triangle'],
+  [64, .015, .085, .16, 'sine'],
+];
+
+// Integer cycles across the loop keep the shimmer seamless.
+const slipLoop = { length: .4, fundamental: 175, overtone: 350, tremolo: 2.5, gains: [.048, .020] };
+
 const music = (() => {
   const native = window.ReactNativeWebView;
   const send = (type, value) => native.postMessage(JSON.stringify({ type, value }));
+  let shimmer;
   let context, master, bus, timer, song, next, step, muted = false;
-  function tone(note, start, duration, gain, type, multiplier = 1) {
+  function tone(note, start, duration, gain, type, multiplier = 1, destination = bus) {
     if (!note) return;
     const oscillator = context.createOscillator();
     const volume = context.createGain();
@@ -21,7 +59,7 @@ const music = (() => {
     volume.gain.setValueAtTime(.0001, start);
     volume.gain.linearRampToValueAtTime(gain, start + .024);
     volume.gain.exponentialRampToValueAtTime(.0001, start + duration);
-    oscillator.connect(volume).connect(bus);
+    oscillator.connect(volume).connect(destination);
     oscillator.start(start);
     oscillator.stop(start + duration + .01);
   }
@@ -73,5 +111,42 @@ const music = (() => {
     if (master) master.gain.setTargetAtTime(muted ? 0 : .72, context.currentTime, .045);
     return muted;
   }
-  return { play, stop, toggle };
+  function cue(type, notes) {
+    if (native) { send(type); return; }
+    if (muted || !context || context.state !== 'running') return;
+    const start = context.currentTime + .025;
+    for (const [note, offset, duration, gain, voice] of notes) {
+      tone(note, start + offset, duration, gain, voice, 1, master);
+    }
+  }
+  function slip(active) {
+    if (native) { send('slip', active); return; }
+    if (!context || Boolean(shimmer) === active) return;
+    const now = context.currentTime;
+    if (!active) {
+      for (const oscillator of shimmer) oscillator.stop(now);
+      shimmer = null;
+      return;
+    }
+    if (context.state !== 'running') return;
+    shimmer = [slipLoop.fundamental, slipLoop.overtone].map((frequency, index) => {
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.frequency.value = frequency;
+      gain.gain.value = slipLoop.gains[index];
+      oscillator.connect(gain).connect(master);
+      oscillator.addEventListener('ended', () => gain.disconnect(), { once: true });
+      oscillator.start(now);
+      return oscillator;
+    });
+  }
+  return {
+    play, stop, toggle, slip,
+    delivery: () => cue('delivery', deliveryNotes),
+    hit: () => cue('hit', hitNotes),
+    pickup: () => cue('pickup', pickupNotes),
+    defeat: () => cue('defeat', defeatNotes),
+    orb: () => cue('orb', orbNotes),
+    shot: () => cue('shot', shotNotes),
+  };
 })();
