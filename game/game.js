@@ -571,7 +571,7 @@ function startMaze(carriedScore=0){
  mazeIntroControls(true);
  document.querySelector('#dispatch').hidden=true;
  thumbZone.hidden=true; gamepad.hidden=true;
- music.stop(); status.value='Special level: The Phantom Maze. Collect every letter and return to the mailbox.';
+ music.stop(); music.portal(); status.value='Special level: The Phantom Maze. Collect every letter and return to the mailbox.';
 }
 function mazeDirection(dx,dy){if(mode==='maze'&&Math.max(Math.abs(dx),Math.abs(dy))>.14)maze.desired=Math.abs(dx)>=Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)];}
 function mazeDistances(x,y){
@@ -612,7 +612,7 @@ function mazePos(a){
 function mazeNotice(text){maze.notice=text;maze.noticeTime=2;status.value=text;}
 function mazeFinish(won){
  if(won){
-  mode='mazeReturn'; portalTime=0; music.stop(); music.delivery(); clearInput(); mazeSwipe=null;
+  mode='mazeReturn'; portalTime=0; music.stop(); music.delivery(); music.portal(); clearInput(); mazeSwipe=null;
   panel.hidden=true; objective.hidden=true; gamepad.hidden=true; thumbZone.hidden=true;
   mazeIntroControls(true); status.value='Special delivery complete. Returning to Level 4.';
   return;
@@ -643,8 +643,8 @@ function tickMaze(dt){
   const e=maze.enemies[i];if(e.wait>0)continue;const [x,y]=mazePos(e);
   const dx=Math.abs(px-x);
   if(Math.hypot(Math.min(dx,mazeWidth-dx),py-y)>.64)continue;
-  if(maze.power>0){score+=200;music.defeat();maze.enemies[i]=mazeActor(...mazeHomes[i],e.type);maze.enemies[i].wait=3;}
-  else if(maze.invuln<=0){health--;music.hit();if(!health){mazeFinish(false);return;}mazeResetActors();mazeNotice(health+' hearts left');return;}
+  if(maze.power>0){score+=200;music.mazeDefeat();maze.enemies[i]=mazeActor(...mazeHomes[i],e.type);maze.enemies[i].wait=3;}
+  else if(maze.invuln<=0){health--;if(!health){mazeFinish(false);return;}mazeResetActors();mazeNotice(health+' hearts left');return;}
  }
 }
 // The reference artwork is used for the banner and masonry only. All moving
@@ -846,7 +846,6 @@ function animate(now) {
   if(mode==='running') updateSpectralTrail(player.x,player.y-36,dt,1);
   else if(mode==='maze'){const [x,y]=mazePos(maze.p);updateSpectralTrail(mazeLeft+(x+.5)*mazeCell,mazeTop+(y+.5)*mazeCell,dt,.72);}
   else if(mode!=='done'&&mode!=='mazeDone')resetSpectralTrail();
-  music.mazeMotion(mode==='maze' && Boolean(maze?.moving));
   draw();
   updateObjective(now);
   requestAnimationFrame(animate);

@@ -47,13 +47,26 @@ const shotNotes = [
 // Integer cycles across the loop keep the shimmer seamless.
 const slipLoop = { length: .4, fundamental: 175, overtone: 350, tremolo: 2.5, gains: [.048, .020] };
 
-// Original two-pulse spectral movement loop, not sampled from another game.
-const mazeMotionNotes = [[67,0,.105,.16,'triangle'],[73,.115,.105,.14,'sine']];
-const mazeMotionLength=.23;
+// Original wavering spectral sweep shared by native and browser audio.
+const portalDuration=2.4;
+function portalSamples(rate) {
+  const data=new Float32Array(Math.round(rate*portalDuration));
+  let phase=0;
+  for(let i=0;i<data.length;i++){
+    const t=i/rate, p=t/portalDuration;
+    const wobble=Math.sin(2*Math.PI*(2.8*t+1.15*t*t));
+    const frequency=(340-205*p)*Math.pow(2,.40*wobble);
+    phase+=2*Math.PI*frequency/rate;
+    const envelope=Math.min(1,t/.12)*Math.pow(Math.max(0,1-p),1.2);
+    data[i]=envelope*(.72+.28*wobble)*(.18*Math.sin(phase)+.065*Math.sin(2*phase)+.025*Math.sin(3*phase));
+  }
+  return data;
+}
+const mazeDefeatNotes = [[65,0,.12,.42,'triangle'],[77,.07,.12,.38,'triangle'],[89,.14,.17,.31,'sine'],[96,.22,.18,.24,'triangle']];
 const music = (() => {
   const native = window.ReactNativeWebView;
   const send = (type, value) => native.postMessage(JSON.stringify({ type, value }));
-  let shimmer, motion=false, motionTimer;
+  let shimmer;
   let context, master, bus, timer, song, next, step, muted = false;
   function tone(note, start, duration, gain, type, multiplier = 1, destination = bus) {
     if (!note) return;
@@ -145,19 +158,22 @@ const music = (() => {
       return oscillator;
     });
   }
-  function mazeMotion(active) {
-    if (active===motion) return;
-    motion=active;
-    if (native) {send('mazeMotion',active);return;}
-    clearInterval(motionTimer);
-    if(active){const pulse=()=>cue('mazeMotion',mazeMotionNotes);pulse();motionTimer=setInterval(pulse,mazeMotionLength*1000);}
+  function portal() {
+    if (native) {send('portal');return;}
+    if(muted || !context || context.state!=='running')return;
+    const samples=portalSamples(context.sampleRate);
+    const buffer=context.createBuffer(1,samples.length,context.sampleRate);
+    buffer.copyToChannel(samples,0);
+    const source=context.createBufferSource();source.buffer=buffer;
+    source.connect(master);source.start();
   }
   return {
-    play, stop, toggle, slip, mazeMotion,
+    play, stop, toggle, slip, portal,
     delivery: () => cue('delivery', deliveryNotes),
     hit: () => cue('hit', hitNotes),
     pickup: () => cue('pickup', pickupNotes),
     defeat: () => cue('defeat', defeatNotes),
+    mazeDefeat: () => cue('mazeDefeat', mazeDefeatNotes),
     orb: () => cue('orb', orbNotes),
     shot: () => cue('shot', shotNotes),
   };

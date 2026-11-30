@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
-import { StatusBar, StyleSheet, View } from 'react-native';
+import { AppState, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import game from './generated/game';
@@ -39,28 +39,44 @@ export default function App() {
   const playHit = useGameCue(require('./generated/hit.wav'), configured, muted);
   const playPickup = useGameCue(require('./generated/pickup.wav'), configured, muted);
   const playDefeat = useGameCue(require('./generated/defeat.wav'), configured, muted);
+  const playMazeDefeat = useGameCue(require('./generated/maze-defeat.wav'), configured, muted);
   const playOrb = useGameCue(require('./generated/orb.wav'), configured, muted);
   const playShot = useGameCue(require('./generated/shot.wav'), configured, muted);
   const shimmer = useAudioPlayer(require('./generated/slip.wav'));
   const [slipping, setSlipping] = useState(false);
-  const mazeMotion = useAudioPlayer(require('./generated/maze-motion.wav'));
-  const [mazeMoving,setMazeMoving]=useState(false);
-  useEffect(()=>{mazeMotion.muted=muted;},[mazeMotion,muted]);
-  useEffect(()=>{
-    if(!configured||!mazeMoving)return;
-    let active=true;
-    mazeMotion.loop=true;
-    mazeMotion.seekTo(0).then(()=>{if(active)mazeMotion.play();}).catch(()=>{});
-    return ()=>{active=false;mazeMotion.pause();};
-  },[configured,mazeMoving,mazeMotion]);
+  const playPortal = useGameCue(require('./generated/portal.wav'), configured, muted);
   const lastRoute = useRef(null);
 
   useEffect(() => {
     let active = true;
-    setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' })
-      .catch(error => console.warn('Could not configure playback', error))
-      .then(() => { if (active) setConfigured(true); });
-    return () => { active = false; };
+    let retry;
+    let configuring = false;
+    const configure = async () => {
+      if (!active || configuring) return;
+      configuring = true;
+      try {
+        await setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers', allowsRecording: false });
+        if (active) setConfigured(true);
+      } catch (error) {
+        console.warn('Could not configure playback', error);
+        if (active) {
+          setConfigured(false);
+          clearTimeout(retry);
+          retry = setTimeout(configure, 1000);
+        }
+      } finally {
+        configuring = false;
+      }
+    };
+    configure();
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') { clearTimeout(retry); configure(); }
+    });
+    return () => {
+      active = false;
+      clearTimeout(retry);
+      subscription.remove();
+    };
   }, []);
 
   useEffect(() => {
@@ -68,8 +84,9 @@ export default function App() {
     [first, second, third, fourth, menuTheme].forEach((player, index) => {
       if (index === route) {
         player.loop = true;
+        player.volume = index === 3 ? .55 : 1;
         player.muted = muted;
-        if (lastRoute.current !== route) {
+        if (lastRoute.current !== route || !player.playing) {
           player.seekTo(0).catch(() => {});
           player.play();
         }
@@ -102,11 +119,12 @@ export default function App() {
     if (command?.type === 'hit') playHit();
     if (command?.type === 'pickup') playPickup();
     if (command?.type === 'defeat') playDefeat();
+    if (command?.type === 'mazeDefeat') playMazeDefeat();
     if (command?.type === 'orb') playOrb();
     if (command?.type === 'shot') playShot();
     if (command?.type === 'slip' && typeof command.value === 'boolean') setSlipping(command.value);
-    if (command?.type === 'mazeMotion' && typeof command.value === 'boolean') setMazeMoving(command.value);
-    if (command?.type === 'stop') {setRoute(null);setMazeMoving(false);}
+    if (command?.type === 'portal') playPortal();
+    if (command?.type === 'stop') setRoute(null);
     if (command?.type === 'route' && [0, 1, 2, 3, 4].includes(command.value)) setRoute(command.value);
     if (command?.type === 'mute' && typeof command.value === 'boolean') setMuted(command.value);
   }
