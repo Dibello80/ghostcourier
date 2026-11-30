@@ -20,6 +20,10 @@ const newWorldArt = new Image();
 newWorldArt.src = './assets/rooftop-worlds.png';
 const enemyArt = new Image();
 enemyArt.src = './assets/enemies.png';
+const mazeBanner = new Image();
+mazeBanner.src = './assets/maze-banner.png';
+const mazeStone = new Image();
+mazeStone.src = './assets/maze-stone.png';
 const backdrop = document.createElement('canvas');
 backdrop.width = 576;
 backdrop.height = 892;
@@ -119,7 +123,41 @@ function message(text) {
   status.value = text;
 }
 
+// Spectral wake: bounded motion history, no changes to collisions or physics.
+let spectralTrail=[], spectralLast=null, spectralClock=0;
+function resetSpectralTrail(){spectralTrail=[];spectralLast=null;spectralClock=0;}
+function updateSpectralTrail(x,y,dt,scale){
+ for(const p of spectralTrail)p.age+=dt;
+ spectralTrail=spectralTrail.filter(p=>p.age<.40);
+ if(!spectralLast){spectralLast={x,y};return;}
+ const dx=x-spectralLast.x,dy=y-spectralLast.y,d=Math.hypot(dx,dy);
+ if(d>100*scale){resetSpectralTrail();spectralLast={x,y};return;}
+ spectralClock+=dt;
+ if(d>1.2*scale&&spectralClock>=.018){
+  spectralTrail.push({x,y,age:0,dx:dx/d,dy:dy/d,seed:spectralTrail.length+Math.sin(x+y)});
+  if(spectralTrail.length>24)spectralTrail.shift();
+  spectralLast={x,y};spectralClock=0;
+ }
+}
+function drawSpectralTrail(scale){
+ if(!spectralTrail.length)return;
+ ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
+ for(let i=0;i<spectralTrail.length;i++){
+  const p=spectralTrail[i], f=Math.max(0,1-p.age/.40), nx=-p.dy,ny=p.dx;
+  const x=p.x-p.dx*(20+18*(1-f))*scale,y=p.y-p.dy*(20+18*(1-f))*scale;
+  const wave=Math.sin(p.age*19+p.seed*.6)*8*scale;
+  for(let j=0;j<2;j++){
+   const sign=j?1:-1,offset=sign*(4+wave), color=j?'111,202,255':'170,111,255';
+   ctx.strokeStyle='rgba('+color+','+(.26*f)+')';ctx.lineWidth=(2+5*f)*scale;
+   ctx.beginPath();ctx.moveTo(x+nx*offset,y+ny*offset);ctx.quadraticCurveTo(x-p.dx*12*scale+nx*(offset+sign*7*scale),y-p.dy*12*scale+ny*(offset+sign*7*scale),x-p.dx*24*scale+nx*offset,y-p.dy*24*scale+ny*offset);ctx.stroke();
+  }
+  ctx.fillStyle='rgba(211,200,255,'+(.65*f)+')';ctx.beginPath();ctx.arc(x+nx*wave,y+ny*wave,(.7+1.8*f)*scale,0,Math.PI*2);ctx.fill();
+ }
+ ctx.restore();
+}
+
 function spawn(atCellar) {
+  resetSpectralTrail();
   bolts = [];
   player = { ...(atCellar ? level.checkpoint : { x: 75, y: 489 }), vx: 0, vy: 0, grounded: true, facing: 1 };
   camera = Math.max(0, player.x - 200);
@@ -399,8 +437,9 @@ function tick(dt) {
     }
     score += 500;
     const lastLevel = levelIndex === levels.length - 1;
-    if(lastLevel && !testing){
-      showResult('Mail delivered!', 'A mysterious portal has opened…', 'Enter the Phantom Maze', () => startMaze(score));
+    if(levelIndex === 2){
+      testing = false; // Route 3 always leads into the special stage, even from testing.
+      startMaze(score);
       music.delivery();
       return;
     }
@@ -491,32 +530,39 @@ const mazeRows = [
 const mazeDirs = [[1,0],[-1,0],[0,1],[0,-1]];
 const mazeKey = (x,y) => x+','+y;
 const mazeOpen = (x,y) => !!mazeRows[y] && x>=0 && x<mazeRows[y].length && mazeRows[y][x]!=='#';
-const mazeCell=35, mazeLeft=25.5, mazeTop=160;
+const mazeCell=38, mazeLeft=3, mazeTop=132;
 let maze=null, mazeEntry=0, mazeSwipe=null;
-const mazeStart=[7,14], mazeExit=mazeStart;
+const mazeStart=[7,14], mazeExit=[7,1];
 let portalTime=0;
 const mazeHomes=[[5,5],[11,11],[7,7]];
 function mazeActor(x,y,type){return {x,y,nx:x,ny:y,progress:0,dir:null,type,wait:0};}
 function mazeResetActors(){
+ resetSpectralTrail();
  maze.p=mazeActor(...mazeStart,'courier');
  maze.enemies=mazeHomes.map((home,i)=>mazeActor(...home,['bat','hound','wisp'][i]));
  maze.desired=null; maze.invuln=2; maze.ready=1.2;
 }
 function mazeControls(on){
  canvas.closest('main').classList.toggle('maze-mode',on);
+ if(!on) mazeIntroControls(false);
  joystick.setAttribute('aria-label',on?'Lantern joystick. Move in four directions.':'Analog joystick. Drag left or right to move.');
+}
+function mazeIntroControls(hidden){
+ musicButton.hidden=hidden;
+ document.querySelector('#route-menu').hidden=hidden;
+ canvas.closest('main').classList.toggle('portal-intro',hidden);
 }
 function startMaze(carriedScore=0){
  mazeEntry=carriedScore; score=carriedScore; health=3;
- const letters=new Set(), orbs=new Set();
+ const letters=new Set(), dots=new Set();
  mazeRows.forEach((row,y)=>[...row].forEach((c,x)=>{
-  if(c==='o')orbs.add(mazeKey(x,y));
-  if(c==='.' && ![mazeStart,...mazeHomes].some(([a,b])=>a===x&&b===y))letters.add(mazeKey(x,y));
+  if(c==='o')letters.add(mazeKey(x,y));
+  if(c==='.' && ![mazeStart,mazeExit,...mazeHomes].some(([a,b])=>a===x&&b===y))dots.add(mazeKey(x,y));
  }));
- maze={letters,orbs,total:letters.size,power:0,letter:false,elapsed:0,notice:'',noticeTime:0};
+ maze={letters,dots,total:letters.size,power:0,letter:false,elapsed:0,notice:'',noticeTime:0};
  mazeResetActors(); clearInput(); mazeSwipe=null; setPhase(0); setAmmo(0);
  portalTime=0; mode='mazeIntro'; mazeControls(true); panel.hidden=true; objective.hidden=true;
- document.querySelector('#route-menu').hidden=false;
+ mazeIntroControls(true);
  document.querySelector('#dispatch').hidden=true;
  thumbZone.hidden=true; gamepad.hidden=true;
  music.stop(); status.value='Special level: The Phantom Maze. Collect every letter and return to the mailbox.';
@@ -554,18 +600,24 @@ function mazeMove(a,dt,speed,choose,onArrival){
 function mazePos(a){return [a.x+(a.nx-a.x)*a.progress,a.y+(a.ny-a.y)*a.progress];}
 function mazeNotice(text){maze.notice=text;maze.noticeTime=2;status.value=text;}
 function mazeFinish(won){
+ if(won){
+  mode='mazeReturn'; portalTime=0; music.stop(); music.delivery(); clearInput(); mazeSwipe=null;
+  panel.hidden=true; objective.hidden=true; gamepad.hidden=true; thumbZone.hidden=true;
+  mazeIntroControls(true); status.value='Special delivery complete. Returning to Level 4.';
+  return;
+ }
  mode='mazeDone';music.stop();clearInput();mazeControls(false);gamepad.hidden=true;
- heading.textContent=won?'All routes delivered!':'Out of hearts';
+ heading.textContent=won?'Special delivery complete!':'Out of hearts';
  instructions.textContent=won?'All letters delivered safely. Score: '+score.toLocaleString():'Retry The Phantom Maze with three hearts.';
- start.textContent=won?'Back to dispatch':'Retry special stage';
- start.onclick=won?openDispatch:()=>startMaze(mazeEntry);
+ start.textContent=won?(testing?'Back to dispatch':'Next level'):'Retry special stage';
+ start.onclick=won?(testing?openDispatch:()=>startRun(3,score)):()=>startMaze(mazeEntry);
  panel.hidden=false;status.value=heading.textContent;
  if(won)music.delivery();
 }
 function mazeCollect(){
  const k=mazeKey(maze.p.x,maze.p.y);
- if(maze.letters.delete(k)){score+=10;music.pickup();if(!maze.letters.size)mazeNotice('All letters found! Return to the mailbox.');}
- if(maze.orbs.delete(k)){maze.power=8;music.orb();mazeNotice('Spirit power · Chase enemies!');}
+ if(maze.dots.delete(k))score+=10;
+ if(maze.letters.delete(k)){score+=100;maze.power=8;music.orb();mazeNotice(maze.letters.size?'Mail found · Spirit power!':'All mail found! Return to the mailbox.');}
  if(!maze.letters.size&&k===mazeKey(...mazeExit)){maze.letter=true;score+=500;mazeFinish(true);return false;}
 }
 function tickMaze(dt){
@@ -583,26 +635,73 @@ function tickMaze(dt){
   else if(maze.invuln<=0){health--;music.hit();if(!health){mazeFinish(false);return;}mazeResetActors();mazeNotice(health+' hearts left');return;}
  }
 }
+// The reference artwork is used for the banner and masonry only. All moving
+// characters, collectibles and the actual traversable maze are drawn live.
+// Straight staggered masonry, aligned globally across adjacent wall cells.
+function drawMazeBricks(left,top){
+ ctx.save();ctx.beginPath();ctx.rect(left,top,mazeCell,mazeCell);ctx.clip();
+ ctx.fillStyle='#21132f';ctx.fillRect(left,top,mazeCell,mazeCell);
+ const bw=19,bh=10;
+ for(let row=Math.floor((top-mazeTop)/bh);row*bh<top-mazeTop+mazeCell;row++){
+  const y=mazeTop+row*bh, offset=(row%2)*bw/2;
+  for(let col=Math.floor((left-mazeLeft-offset)/bw);col*bw+offset<left-mazeLeft+mazeCell;col++){
+   const x=mazeLeft+col*bw+offset;
+   const shade=((row*17+col*23)%5+5)%5;
+   ctx.fillStyle=['#63427f','#704b8d','#795397','#674584','#6e4b88'][shade];
+   ctx.fillRect(x+.6,y+.6,bw-1.2,bh-1.2);
+   ctx.fillStyle='#a87dc5';ctx.fillRect(x+1,y+1,bw-2,1);
+   ctx.fillStyle='#8960a6';ctx.fillRect(x+1,y+2,1,bh-4);
+   ctx.fillStyle='#432a5c';ctx.fillRect(x+1,y+bh-2,bw-2,1);
+   ctx.fillRect(x+bw-2,y+2,1,bh-4);
+  }
+ }
+ ctx.restore();
+}
 function drawMaze(){
  ctx.drawImage(newWorldArt,0,0,newWorldArt.naturalWidth/3,newWorldArt.naturalHeight,0,0,576,892);
- ctx.fillStyle='#0b0714c9';ctx.fillRect(0,0,576,892);
+ ctx.fillStyle='#100a20df';ctx.fillRect(0,0,576,892);
+ if(mazeBanner.complete && mazeBanner.naturalWidth){ctx.drawImage(mazeBanner,42,0,492,91);}
+ else {spookyTitle('SPECIAL LEVEL',288,27,20);spookyTitle('The Phantom Maze',288,60,34);}
+ const panelY=94;
+ ctx.fillStyle='#1c112a';ctx.fillRect(91,panelY,394,33);ctx.strokeStyle='#bd895e';ctx.strokeRect(91.5,panelY+.5,393,32);
+ write('♥'.repeat(health)+'♡'.repeat(3-health),140,116,21);
+ write('SCORE '+score.toLocaleString(),276,116,16);
+ write('✉ '+(maze.total-maze.letters.size)+' / '+maze.total,429,116,18);
+ const half=mazeCell/2;
+ // Draw the stone floor with inset seams and a purple illuminated wall surface.
  for(let y=0;y<mazeRows.length;y++)for(let x=0;x<mazeRows[y].length;x++){
   const left=mazeLeft+x*mazeCell,top=mazeTop+y*mazeCell,c=mazeRows[y][x];
-  ctx.fillStyle='#151024';ctx.fillRect(left,top,mazeCell,mazeCell);
-  if(c==='#'){ctx.drawImage(art,220,623,36,35,left,top,mazeCell,mazeCell);ctx.strokeStyle='#926b9a';ctx.lineWidth=.65;ctx.strokeRect(left+.5,top+.5,mazeCell-1,mazeCell-1);}
-  else if(maze.letters.has(mazeKey(x,y))){ctx.save();ctx.translate(left+17.5,top+17.5);ctx.scale(.48,.48);envelope(0,0);ctx.restore();}
-  else if(maze.orbs.has(mazeKey(x,y))){ctx.shadowColor='#7deaff';ctx.shadowBlur=10;ctx.fillStyle='#b9f7ff';ctx.beginPath();ctx.arc(left+17.5,top+17.5,7,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;}
+  ctx.fillStyle=(x+y)%2?'#1b1328':'#20162e';ctx.fillRect(left,top,mazeCell,mazeCell);
+  ctx.strokeStyle='#30223b';ctx.lineWidth=.65;ctx.strokeRect(left+.5,top+.5,mazeCell-1,mazeCell-1);
+  if(c==='#'){
+   drawMazeBricks(left,top);
+   ctx.strokeStyle='#ae79cf';ctx.lineWidth=1.2;
+   ctx.beginPath();
+   if(mazeOpen(x,y-1)){ctx.moveTo(left,top+1);ctx.lineTo(left+mazeCell,top+1);}
+   if(mazeOpen(x-1,y)){ctx.moveTo(left+1,top);ctx.lineTo(left+1,top+mazeCell);}
+   ctx.stroke();
+   ctx.strokeStyle='#110b20';ctx.lineWidth=2.5;ctx.beginPath();
+   if(mazeOpen(x,y+1)){ctx.moveTo(left,top+mazeCell-1);ctx.lineTo(left+mazeCell,top+mazeCell-1);}
+   if(mazeOpen(x+1,y)){ctx.moveTo(left+mazeCell-1,top);ctx.lineTo(left+mazeCell-1,top+mazeCell);}
+   ctx.stroke();
+  }else if(maze.letters.has(mazeKey(x,y))){
+   ctx.save();ctx.translate(left+half,top+half);ctx.shadowColor='#ffbb53';ctx.shadowBlur=12;
+   ctx.fillStyle='#ffbc4633';ctx.beginPath();ctx.arc(0,0,16+2*Math.sin(maze.elapsed*5),0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle='#ffc86b';ctx.lineWidth=1.3;
+   for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(Math.cos(a)*15,Math.sin(a)*15);ctx.lineTo(Math.cos(a)*19,Math.sin(a)*19);ctx.stroke();}
+   envelope(0,0);ctx.restore();
+  }else if(maze.dots.has(mazeKey(x,y))){ctx.fillStyle='#ffe4a4';ctx.shadowColor='#e9b75e';ctx.shadowBlur=5;ctx.beginPath();ctx.arc(left+half,top+half,2.5,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;}
  }
  const center=(x,y)=>[mazeLeft+(x+.5)*mazeCell,mazeTop+(y+.5)*mazeCell];
- const [mx,my]=center(...mazeExit);ctx.globalAlpha=maze.letters.size?.55:1;ctx.drawImage(art,584,438,75,115,mx-12,my-17,24,35);ctx.globalAlpha=1;
+ const [mx,my]=center(...mazeExit);
+ ctx.save();ctx.shadowColor='#ffbc63';ctx.shadowBlur=maze.letters.size?5:22;ctx.globalAlpha=maze.letters.size?.82:1;
+ ctx.drawImage(art,584,438,75,115,mx-12,my-18,24,36);ctx.restore();
  if(!maze.letters.size&&!maze.letter){ctx.strokeStyle='#ffdfa0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(mx,my,16+2*Math.sin(maze.elapsed*6),0,Math.PI*2);ctx.stroke();}
  maze.enemies.forEach((e,i)=>{if(e.wait>0)return;const [x,y]=center(...mazePos(e));const f=enemyFrames[e.type][Number(Math.sin(maze.elapsed*9+i)>.35)];ctx.save();ctx.translate(x,y);ctx.scale(e.dir?.[0]===-1?-1:1,1);if(maze.power){ctx.globalAlpha=.65;ctx.shadowColor='#7deaff';ctx.shadowBlur=10;}const w=e.type==='bat'?42:36,h=e.type==='wisp'?39:32;ctx.drawImage(enemyArt,...f.source,-w/2,-h/2,w,h);ctx.restore();});
- const [px,py]=center(...mazePos(maze.p));ctx.save();ctx.translate(px,py);ctx.scale(maze.p.dir?.[0]===-1?-1:1,1);ctx.globalAlpha=maze.invuln>0&&Math.sin(maze.elapsed*24)>0?.45:1;ctx.shadowColor=maze.power?'#7deaff':'#c4a3ff';ctx.shadowBlur=maze.power?15:5;ctx.drawImage(ghost,-22,-20,44,40);ctx.restore();
- ctx.fillStyle='#160f26ec';ctx.fillRect(18,18,540,71);ctx.strokeStyle='#bd824d';ctx.strokeRect(18,18,540,71);
- write('SPECIAL STAGE',105,47,18);write('♥'.repeat(health)+'♡'.repeat(3-health),287,48,29);write('SCORE '+score.toLocaleString(),456,47,19);
- write('The Phantom Maze',143,74,19);write('LETTERS '+(maze.total-maze.letters.size)+' / '+maze.total,451,74,18);
- write(maze.noticeTime>0?maze.notice:maze.power>0?'Spirit power · '+Math.ceil(maze.power)+'s':maze.letters.size?'Collect all letters':'Return to the mailbox',288,812,21);
- write(maze.ready>0?'Get ready…':'Swipe or use joystick',385,849,18);
+ const [px,py]=center(...mazePos(maze.p));drawSpectralTrail(.72);ctx.save();ctx.translate(px,py);ctx.scale(maze.p.dir?.[0]===-1?-1:1,1);ctx.globalAlpha=maze.invuln>0&&Math.sin(maze.elapsed*24)>0?.45:1;ctx.shadowColor=maze.power?'#7deaff':'#c4a3ff';ctx.shadowBlur=maze.power?15:5;ctx.drawImage(ghost,-22,-20,44,40);ctx.restore();
+ ctx.fillStyle='#180f26';ctx.fillRect(89,822,484,66);ctx.strokeStyle='#ab7955';ctx.strokeRect(89.5,822.5,483,65);
+ write(maze.noticeTime>0?maze.notice:maze.power>0?'Spirit power · '+Math.ceil(maze.power)+'s':maze.letters.size?'Collect the mail · Avoid the phantoms':'Return to the mailbox',331,847,19);
+ write(maze.ready>0?'Get ready…':'Swipe or use joystick',331,872,16);
 }
 
 // Decorative lettering is confined to the special-stage introduction.
@@ -613,10 +712,11 @@ function spookyTitle(text,x,y,size){
  ctx.strokeText(text,x,y);ctx.fillText(text,x,y);ctx.restore();
 }
 function drawMazeIntro(){
+ const returning=mode==='mazeReturn';
  const t=portalTime, p=Math.min(1,t/2.4);
  ctx.fillStyle='#10091e';ctx.fillRect(0,0,576,892);
  if(t<2.4){
-  ctx.save();ctx.translate(288,446);ctx.rotate(t*2.7);
+  ctx.save();ctx.translate(288,446);ctx.rotate(t*(returning?-2.7:2.7));
   for(let arm=0;arm<4;arm++){
    ctx.beginPath();ctx.strokeStyle=['#a76ee7','#7359b9','#d0adff','#e6bd79'][arm];ctx.lineWidth=4;
    for(let j=0;j<=180;j++){const angle=j*.095+arm*Math.PI/2;const r=j*2.6*(.7+p*.5);const x=Math.cos(angle)*r,y=Math.sin(angle)*r;if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();
@@ -626,10 +726,14 @@ function drawMazeIntro(){
   // Keep his face and mailbag upright and recognizable as he enters the vortex.
   ctx.save();ctx.translate(288,446);
   const orbit=62*Math.sin(Math.PI*p);ctx.translate(Math.cos(t*5)*orbit,Math.sin(t*5)*orbit);
-  ctx.rotate(.18*Math.sin(t*5));const scale=1.65*Math.max(.025,1-p*p);ctx.scale(scale,scale);
+  ctx.rotate(.18*Math.sin(t*5));const scale=1.65*Math.max(.025,returning?p*p:1-p*p);ctx.scale(scale,scale);
   ctx.shadowColor='#c4a3ff';ctx.shadowBlur=18;
   ctx.drawImage(ghost,-ghost.width/2,-ghost.height/2);ctx.restore();
-  write('Beyond the veil…',288,690,26);
+  write(returning?'Returning through the veil…':'Beyond the veil…',288,690,26);
+ }else if(returning){
+  spookyTitle('SPECIAL DELIVERY COMPLETE',288,330,29);
+  spookyTitle('Returning to Level 4',288,410,35);
+  write(levels[3].name,288,480,25);
  }else{
   spookyTitle('SPECIAL LEVEL',288,320,30);spookyTitle('The Phantom Maze',288,385,43);
   write('Collect every letter',288,480,25);write('Return to the mailbox',288,520,25);
@@ -637,7 +741,7 @@ function drawMazeIntro(){
  }
 }
 function draw() {
-  if(mode==='mazeIntro'){drawMazeIntro();return;}
+  if(mode==='mazeIntro'||mode==='mazeReturn'){drawMazeIntro();return;}
   if(mode==='maze'||mode==='mazeDone'){drawMaze();return;}
   if (mode === 'title') {
     ctx.drawImage(backdrop,0,0);
@@ -702,6 +806,7 @@ function draw() {
   if (levelIndex === 0 && time < batHintUntil && player.x < 660 && !enemies[0].defeated) write('Jump onto the bat',465,366,19);
   else if (levelIndex === 0 && player.x >= 660) batHintUntil = 0;
   ctx.save();
+  drawSpectralTrail(1);
   ctx.translate(player.x,player.y-36);
   ctx.scale(player.facing,1);
   ctx.globalAlpha=phase>0?.48:invulnerable>0&&Math.sin(time*27)>0?.35:1;
@@ -724,7 +829,11 @@ function animate(now) {
   last=now;
   if(mode==='running') tick(dt);
   else if(mode==='maze') tickMaze(dt);
-  else if(mode==='mazeIntro'){portalTime+=dt;if(portalTime>=5.2){mode='maze';gamepad.hidden=false;music.play(3);}}
+  else if(mode==='mazeIntro'){portalTime+=dt;if(portalTime>=5.2){mode='maze';mazeIntroControls(false);gamepad.hidden=false;music.play(3);}}
+  else if(mode==='mazeReturn'){portalTime+=dt;if(portalTime>=4.2){testing=false;startRun(3,score);}}
+  if(mode==='running') updateSpectralTrail(player.x,player.y-36,dt,1);
+  else if(mode==='maze'){const [x,y]=mazePos(maze.p);updateSpectralTrail(mazeLeft+(x+.5)*mazeCell,mazeTop+(y+.5)*mazeCell,dt,.72);}
+  else if(mode!=='done'&&mode!=='mazeDone')resetSpectralTrail();
   draw();
   updateObjective(now);
   requestAnimationFrame(animate);
@@ -868,8 +977,9 @@ for (const type of ['selectstart', 'contextmenu']) {
   });
 }
 document.addEventListener('gesturestart', event => {
-  if (mode === 'running' || mode === 'maze') event.preventDefault();
+  event.preventDefault();
 }, {passive:false});
+for(const type of ['gesturechange','gestureend','dblclick']) gameSurface.addEventListener(type,e=>e.preventDefault(),{passive:false});
 let menuAudioGesture=false;
 document.addEventListener('pointerdown',()=>{if(!menuAudioGesture&&mode==='title'){menuAudioGesture=true;music.play(4);}}, {once:true});
 musicButton.addEventListener('click', () => {

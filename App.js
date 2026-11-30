@@ -114,6 +114,9 @@ export default function App() {
             javaScriptEnabled
             allowsInlineMediaPlayback
             scrollEnabled={false}
+            scalesPageToFit={false}
+            bouncesZoom={false}
+            automaticallyAdjustContentInsets={false}
             bounces={false}
             overScrollMode="never"
             style={styles.screen}
