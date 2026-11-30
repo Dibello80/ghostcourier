@@ -49,3 +49,7 @@ main {
   user-select: none;
   -webkit-touch-callout: none;
 }
+
+/* Objective is a separate overlay, independent of canvas rendering. */
+#route-objective{position:absolute;z-index:3;top:37%;left:0;width:100%;text-align:center;transform:translateY(-50%);pointer-events:none;background:none;color:#ffe2ab;font:700 clamp(20px,5vw,34px) Georgia,serif;text-shadow:0 2px 3px #160f26,0 0 6px #160f26;}
+#route-objective[hidden]{display:none!important;}

@@ -95,8 +95,23 @@ let player, mode = 'title', checkpoint = false, collected = new Set();
 let camera = 0, time = 0, last = 0;
 let jumpBuffer = 0, coyote = 0, phase = 0, cooldown = 0;
 let notice = '', noticeTime = 0;
-const routeIntroFade = .45;
-let routeIntro = '', routeIntroTime = 0;
+const objective = document.querySelector('#route-objective');
+const routeIntroDuration = 4000;
+let routeIntro = '', routeIntroStart = 0;
+const seenHints = new Set();
+let batHintUntil = 0;
+
+function updateObjective(now) {
+  const elapsed = now - routeIntroStart;
+  const active = mode === 'running' && elapsed >= 0 && elapsed < routeIntroDuration;
+  objective.hidden = !active || Math.floor(elapsed / 500) % 2 !== 0;
+}
+
+function hintOnce(id, text) {
+  if (seenHints.has(id)) return;
+  seenHints.add(id);
+  message(text);
+}
 
 function message(text) {
   notice = text;
@@ -140,7 +155,11 @@ function startRun(index = 0, carriedScore = 0) {
   thumbZone.hidden = gamepad.hidden = false;
   music.play(index % 3);
   routeIntro = 'Find ' + level.required + (level.required === 1 ? ' letter' : ' letters');
-  routeIntroTime = 1.3;
+  seenHints.clear();
+  batHintUntil = 0;
+  routeIntroStart = performance.now();
+  objective.textContent = routeIntro;
+  objective.hidden = false;
   noticeTime = 0;
   status.value = level.name + '. ' + routeIntro;
 }
@@ -301,7 +320,10 @@ function tick(dt) {
   invulnerable -= dt;
   hitStun -= dt;
   noticeTime -= dt;
-  routeIntroTime -= dt;
+  if (levelIndex === 0 && !seenHints.has('bat') && p.x >= 125 && p.x < 660 && !enemies[0].defeated) {
+    seenHints.add('bat');
+    batHintUntil = time + 4;
+  }
   updateBolts(dt);
   const keyboard = Number(held.has('right')) - Number(held.has('left'));
   const direction = keyboard || stick?.direction || thumb?.direction || 0;
@@ -316,7 +338,7 @@ function tick(dt) {
   const overlaps = x => x + 16 > wall.x && x - 16 < wall.end;
   if (phase <= 0 && p.y > wall.top && p.y - 52 < wall.bottom && overlaps(next) && !overlaps(p.x)) {
     p.vx = 0;
-    if (noticeTime <= 0) message('Press Slip to pass through.');
+    hintOnce('slip', 'Press Slip to pass through.');
   } else p.x = next;
   const oldY = p.y;
   p.vy += 1010 * dt;
@@ -499,7 +521,8 @@ function draw() {
   mail.forEach((letter,i)=>{if(!collected.has(i))envelope(letter.x,letter.y+Math.sin(time*4+i)*5);});
   ctx.drawImage(art,584,438,75,115,level.mailbox-38,374,75,115);
   write('MAILBOX',level.mailbox,353,18);
-  if (levelIndex === 0 && player.x < 660 && !enemies[0].defeated) write('Jump onto the bat',465,366,19);
+  if (levelIndex === 0 && time < batHintUntil && player.x < 660 && !enemies[0].defeated) write('Jump onto the bat',465,366,19);
+  else if (levelIndex === 0 && player.x >= 660) batHintUntil = 0;
   ctx.save();
   ctx.translate(player.x,player.y-36);
   ctx.scale(player.facing,1);
@@ -515,20 +538,7 @@ function draw() {
   write(level.name,115,74,17);
   const lettersTowardGoal = Math.min(collected.size, level.required);
   write('✉ ' + lettersTowardGoal + ' / ' + level.required, 451, 74, 18);
-  if (mode === 'running' && routeIntroTime > 0) {
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, routeIntroTime / routeIntroFade);
-    ctx.font = '700 29px Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = '#160f26';
-    ctx.strokeText(routeIntro, W / 2, 456);
-    write(routeIntro, W / 2, 456, 29);
-    ctx.restore();
-  } else if (noticeTime > 0) {
-    write(notice, W / 2, 155, 24);
-  }
+  if (noticeTime > 0) write(notice, W / 2, 155, 24);
 }
 
 function animate(now) {
@@ -536,6 +546,7 @@ function animate(now) {
   last=now;
   if(mode==='running') tick(dt);
   draw();
+  updateObjective(now);
   requestAnimationFrame(animate);
 }
 
