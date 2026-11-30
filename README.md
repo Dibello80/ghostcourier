@@ -39,3 +39,8 @@ Collect the glowing Spirit Orb on each route for five shots. Tap Shoot (or press
 Complete the six normal routes and choose **Enter the Phantom Maze** after the last delivery. For quick testing, select **Special stage · The Phantom Maze (Testing)** from the dispatch testing menu. Swipe on the maze, use the original lantern joystick, or use arrow keys/WASD. Collect all 127 souls, then return to the mailbox. Four power orbs grant eight seconds of enemy-defeating power. Losing a heart preserves collected souls; losing all three hearts allows a full maze retry. The special stage includes its own original arcade-style music. The existing six route definitions are unchanged.
 
 Run `node scripts/test-maze.cjs` from the project root for the simulated gameplay checks. Run `npm run bundle:game` before starting Expo; use `npx expo start --tunnel --clear` for testing on a different network.
+
+### Special Stage II: The Cursed Wall
+After Route 6, the original spiral transports the courier to a brick-breaker dimension. Drag horizontally on the canvas (or use left/right arrows) to move the spectral paddle. Break 45 bricks, including four mail bricks and five two-hit enemy bricks. Recovering mail is automatic on breaking its brick. Recover all four letters to finish automatically; other bricks are optional and award points. a missed orb costs a heart, while remaining bricks and mail persist until all hearts are lost. Retry restores the stage-entry score. The return portal leads to the final dispatch result. The testing selector also provides direct access.
+
+Run `npm run bundle:game`, then `npx expo start --tunnel --clear`. Regression checks: `node scripts/test-maze.cjs` and `node scripts/test-wall.cjs`.

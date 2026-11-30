@@ -1,0 +1,14 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const nop=()=>{};const els=new Map();const el=()=>({hidden:false,style:{setProperty:nop},classList:{toggle:nop,add:nop,remove:nop},addEventListener:nop,setAttribute:nop,focus:nop,add:nop,closest:()=>get('main'),getContext:()=>new Proxy({},{get:(_,k)=>k==='createLinearGradient'?()=>({addColorStop:nop}):nop}),querySelector:()=>el()});const get=k=>{if(!els.has(k))els.set(k,el());return els.get(k)};const ctx={document:{querySelector:get,createElement:el,getElementById:get,addEventListener:nop},window:{addEventListener:nop},Image:class{decode(){return new Promise(()=>{})}},Option:class{},performance:{now:()=>1000},requestAnimationFrame:nop,music:new Proxy({},{get:()=>nop}),console};vm.createContext(ctx);vm.runInContext(fs.readFileSync('game/game.js','utf8'),ctx);vm.runInContext(`
+startWall(1000);if(mode!=='wallIntro'||wall.bricks.length!==45||wall.bricks.filter(b=>b.kind==='mail').length!==4||!musicButton.hidden)throw Error('setup');
+if(wallBounds.bottom-wallBounds.paddle<120)throw Error('thumb clearance');
+portalTime=5.2;animate(1000);if(mode!=='wall'||musicButton.hidden)throw Error('intro');
+wall.ready=0;wall.ball={x:wall.x,y:wallBounds.paddle-10,vx:0,vy:300,r:8};tickWall(.02);if(wall.ball.vy>=0)throw Error('paddle bounce');
+wall.ball={x:24,y:600,vx:-200,vy:-100,r:8};tickWall(.02);if(wall.ball.vx<=0)throw Error('side bounce');
+const q=wall.bricks.find(b=>b.kind==='mail');wall.ball={x:q.x+q.w/2,y:q.y+q.h+10,vx:0,vy:-300,r:8};tickWall(.02);if(wall.mail!==1||wall.bricks.includes(q)||wall.ball.vy<=0)throw Error('mail collision');
+const foe=wall.bricks.find(b=>b.kind==='enemy'&&b.hp===2);wallHit(foe);if(foe.hp!==1||!wall.bricks.includes(foe))throw Error('enemy first hit');wallHit(foe);if(wall.bricks.includes(foe))throw Error('enemy second hit');
+wall.ball={x:20,y:840,vx:0,vy:300,r:8};tickWall(.02);if(health!==2||wall.ready<=0||wall.mail!==1)throw Error('life loss');
+wall.ready=0;health=1;wall.ball.y=840;wall.ball.vy=300;tickWall(.02);if(mode!=='wallDone')throw Error('loss');start.onclick();if(mode!=='wallIntro'||score!==1000||health!==3||wall.mail!==0)throw Error('retry');
+mode='wall';const targets=wall.bricks.filter(b=>b.kind==='mail');for(const b of targets.slice(0,3))wallHit(b);if(mode!=='wall'||wall.mail!==3||score!==1300)throw Error('premature win');const finalMail=targets[3];wall.ready=0;wall.ball={x:finalMail.x+finalMail.w/2,y:finalMail.y+finalMail.h+10,vx:0,vy:-300,r:8};tickWall(.02);if(mode!=='wallReturn'||wall.mail!==4||!musicButton.hidden||wall.bricks.length!==41||score!==1900)throw Error('win with optional bricks remaining');portalTime=4.2;animate(1000);if(mode!=='wallDone'||heading.textContent!=='All routes delivered!')throw Error('end');
+console.log('Wall setup, intro, paddle and side bounce, mail collision, enemy bricks, loss, retry, and victory passed.');
+`,ctx);
