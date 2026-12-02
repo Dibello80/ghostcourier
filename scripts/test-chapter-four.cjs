@@ -7,7 +7,7 @@ for(let i=9;i<12;i++){
  for(const letter of level.mail)if(!level.platforms.some(p=>letter.x>=p.x&&letter.x<=p.end&&Math.abs(p.y-letter.y-34)<=4))throw Error('mail placement');
  for(let j=1;j<level.platforms.length;j++){const a=level.platforms[j-1],b=level.platforms[j];const rise=a.y-b.y,gap=b.x-a.end;const t=(472+Math.sqrt(472*472-2020*rise))/1010;if(!Number.isFinite(t)||gap>223*t-15)throw Error('jump geometry');}
  const h=enemies.find(e=>e.type==='hound');player.x=h.x-70;player.y=489;updateHound(h,.01);if(!Number.isFinite(h.timer))throw Error('hound warning');updateHound(h,1);updateHound(h,.02);if(!Number.isFinite(h.position))throw Error('hound position');
- level.mail.forEach((_,j)=>collected.add(j));player.x=level.mailbox;player.y=489;player.vx=player.vy=0;tick(0);if(mode!=='done'||score!==1500)throw Error('delivery');
- start.onclick();if(i<11&&(mode!=='running'||levelIndex!==i+1||score!==1500))throw Error('next route');if(i===11&&mode!=='title')throw Error('final route');
+ level.mail.forEach((_,j)=>collected.add(j));player.x=level.mailbox;player.y=489;player.vx=player.vy=0;tick(0);if(score!==1500||mode!==(i===11?'pangIntro':'done'))throw Error('delivery');
+ if(i<11){start.onclick();if(mode!=='running'||levelIndex!==i+1||score!==1500)throw Error('next route');}else if(pang.entry!==1500)throw Error('pang transition');
 }
 console.log('Levels 10–12: route setup, letter placement, jump geometry, hound behavior, delivery and progression passed.');`,ctx);

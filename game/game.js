@@ -1,4 +1,6 @@
 'use strict';
+const pangBG=new Image();pangBG.src='./assets/pang-bg.png';
+const pangGhost=new Image();pangGhost.src='./assets/pang-ghost.png';
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
 const panel = document.querySelector('.panel');
@@ -259,6 +261,7 @@ function setAmmo(count) {
 }
 
 function shoot() {
+ if(mode==='pang'){if(pang.ready<=0&&!pang.chain){pang.chain={x:pang.x+7*pang.facing,y:pangFloatY()-60,base:pangFloatY()-60,age:0};music.shot();}return;}
   if(mode==='invasion'){if(invasion.ready<=0&&invasion.fire<=0){invasion.fire=.27;invasion.shots.push({x:invasion.x,y:invasion.y-53});music.shot();}return;}
   if (mode !== 'running' || ammo === 0 || shotDelay > 0) return;
   setAmmo(ammo - 1);
@@ -476,6 +479,7 @@ function tick(dt) {
       music.delivery();
       return;
     }
+    if(levelIndex===11){testing=false;startPang(score);music.delivery();return;}
     if(levelIndex === 8){testing=false;startInvasion(score);music.delivery();return;}
     if(levelIndex === 5){ testing=false; startWall(score); music.delivery(); return; }
     showResult(lastLevel ? 'All routes delivered!' : 'Mail delivered!',
@@ -867,10 +871,54 @@ function drawInvasion(){const v=invasion;ctx.drawImage(invasionBG,0,0,576,892);c
  if(v.ready>0)fitWrite('Get ready…',288,635,24,400,12,'#fff9eb');
  fitWrite('Recover four letters',288,857,15,220,11,'#fff9eb');}
 
+
+let pang=null;
+const pangFloor=785;
+function pangFloatY(){return 746+Math.sin(pang.elapsed*4)*2;}
+const pangColors=['#ad53f4','#fb426e','#36aaff','#bd6bff'];
+// Each marked parent passes exactly one letter to a child. The remaining
+// two letters enter later, once the arena has room for more bubbles.
+function pangSpawn(c,generation,side){
+ const r=[68,38,22][generation],speed=(c===2?1.15:1)*[100,135,165][generation];
+ return {x:side<0?436:140,y:180,r,vx:side*speed,vy:0,mail:true,c,generation};
+}
+function pangReinforce(){
+ const v=pang;if(v.nextLetter>=2)return;
+ const capacity=v.bubbles.reduce((n,b)=>n+2**(2-b.generation),0);
+ if(v.bubbles.length>3||capacity>6)return;
+ const empty=v.bubbles.length===0;
+ if(!empty&&(v.mail<v.nextLetter+1||v.activeTime<[12,24][v.nextLetter]))return;
+ v.bubbles.push(pangSpawn(v.nextLetter===0?2:1,1,v.nextLetter===0?-1:1));v.nextLetter++;
+}
+function startPang(carried=0){
+ score=carried;health=3;clearInput();setPhase(0);setAmmo(0);resetSpectralTrail();
+ pang={entry:carried,x:288,facing:1,ready:1.5,mail:0,chain:null,elapsed:0,invuln:0,particles:[],activeTime:0,nextLetter:0,bubbles:[pangSpawn(1,0,1),pangSpawn(2,0,-1)]};
+ mode='pangIntro';portalTime=0;mazeControls(false);mazeIntroControls(true);panel.hidden=true;objective.hidden=true;gamepad.hidden=thumbZone.hidden=true;document.querySelector('#dispatch').hidden=true;music.stop();music.portal();status.value='Special level IV: The Haunted Bubbles.';
+}
+function pangEnd(won){invasionControls(false);clearInput();music.stop();if(won){score+=500;mode='pangReturn';portalTime=0;mazeIntroControls(true);music.delivery();music.portal();return;}mode='pangDone';showResult('Out of hearts','Retry The Haunted Bubbles with three hearts.','Retry special level',()=>startPang(pang.entry));mode='pangDone';}
+function popPang(b){
+ const v=pang,index=v.bubbles.indexOf(b);if(mode!=='pang'||index<0)return;
+ v.bubbles.splice(index,1);score+=30;music.pop();
+ for(let j=0;j<18;j++){const a=j*Math.PI/9;v.particles.push({x:b.x,y:b.y,vx:Math.cos(a)*170,vy:Math.sin(a)*170,t:.45,c:pangColors[b.c]});}
+ if(b.generation<2){const generation=b.generation+1,r=generation===1?38:22;
+  for(const d of [-1,1])v.bubbles.push({x:Math.max(r+10,Math.min(566-r,b.x+d*r*.65)),y:Math.max(102+r,Math.min(pangFloor-r,b.y)),r,vx:d*(generation===1?135:165)*(b.c===2?1.15:1),vy:-220,mail:b.mail&&d===1,c:b.c,generation});
+ }else if(b.mail){v.mail++;score+=100;music.orb();if(v.mail===4)pangEnd(true);}
+}
+function tickPang(dt){const v=pang;v.elapsed+=dt;v.invuln=Math.max(0,v.invuln-dt);if(v.ready>0){v.ready-=dt;return;}v.activeTime+=dt;pangReinforce();const d=stick?.direction||Number(held.has('right'))-Number(held.has('left'));if(Math.abs(d)>.05)v.facing=Math.sign(d);v.x=Math.max(35,Math.min(541,v.x+d*290*dt));if(v.chain){v.chain.y-=650*dt;v.chain.age+=dt;if(v.chain.y<105||v.chain.age>1.2)v.chain=null;}
+ for(const b of [...v.bubbles]){b.x+=b.vx*dt;b.vy+=470*dt;b.y+=b.vy*dt;if(b.x<b.r+10||b.x>566-b.r){b.x=Math.max(b.r+10,Math.min(566-b.r,b.x));b.vx*=-1;}if(b.y>b.r&&b.y+b.r>=pangFloor){b.y=pangFloor-b.r;b.vy=-Math.sqrt(2*470*(b.r>40?460:b.r>24?300:145));}if(b.y-b.r<102){b.y=102+b.r;b.vy=Math.abs(b.vy);}if(v.chain&&Math.abs(b.x-v.chain.x)<b.r+3&&b.y+b.r>=v.chain.y&&b.y-b.r<=v.chain.base){v.chain=null;popPang(b);if(mode!=='pang')return;continue;}if(v.invuln<=0&&Math.hypot(b.x-v.x,b.y-pangFloatY())<b.r+23){health--;v.invuln=1.8;music.hit();if(!health){pangEnd(false);return;}}}
+ for(const p of v.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt;}v.particles=v.particles.filter(p=>p.t>0);
+}
+function drawPang(){const v=pang;ctx.drawImage(pangBG,0,0,576,892);ctx.fillStyle='#0c102030';ctx.fillRect(0,0,576,892);texture(0,pangFloor,576,32,150,550,113,37);ctx.fillStyle='#ccad8b';ctx.fillRect(0,pangFloor,576,2);
+ for(const b of v.bubbles){ctx.save();ctx.translate(b.x,b.y);const r=b.r;const palette=[['#300b61','#610c9a','#a82cf0','#e07aff'],['#69071c','#b20c32','#f03459','#ff859a'],['#06376f','#075ba8','#168cf1','#74d9ff'],['#300b61','#610c9a','#a82cf0','#e07aff']][b.c];const n=32,step=2*r/n;for(let iy=0;iy<n;iy++)for(let ix=0;ix<n;ix++){const x=(ix+.5)/16-1,y=(iy+.5)/16-1,d=Math.hypot(x,y);if(d>1)continue;let k=d>.94?3:d>.85?2:0;if(y>.40&&x>.10)k=Math.max(k,2);else if(y>.18||x<-.65)k=Math.max(k,1);let color=palette[k];if(Math.hypot((x+.40)/.23,(y+.48)/.32)<1)color='#fff5ff';else if(Math.hypot((x-.48)/.22,(y-.53)/.12)<1)color=palette[3];ctx.fillStyle=color;ctx.fillRect(-r+ix*step,-r+iy*step,step+.25,step+.25);}if(b.mail){ctx.imageSmoothingEnabled=false;ctx.drawImage(hudArt.envelope,-r*.35,-r*.26,r*.7,r*.52);}ctx.restore();}
+ if(v.chain){ctx.save();ctx.shadowColor='#33baff';ctx.shadowBlur=8;ctx.lineWidth=2.5;const top=v.chain.y,base=v.chain.base,phase=v.chain.age*24;for(let k=0;k<2;k++){ctx.strokeStyle=k?'#bd8bff':'#85eaff';ctx.beginPath();for(let y=top;y<=base;y+=2){const x=v.chain.x+5*Math.sin((y-top)*.24-phase+k*Math.PI);if(y===top)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();}ctx.shadowBlur=3;ctx.strokeStyle='#a4ceec';ctx.lineWidth=1;for(let y=top+6;y<base;y+=10){const dx=5*Math.sin((y-top)*.24-phase);ctx.beginPath();ctx.moveTo(v.chain.x-dx,y);ctx.lineTo(v.chain.x+dx,y);ctx.stroke();}ctx.translate(v.chain.x,v.chain.y);ctx.strokeStyle='#e7faff';ctx.lineWidth=3;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(0,12);ctx.lineTo(0,-10);ctx.moveTo(-12,7);ctx.quadraticCurveTo(-14,-2,0,-10);ctx.quadraticCurveTo(14,-2,12,7);ctx.lineTo(7,2);ctx.moveTo(-12,7);ctx.lineTo(-7,2);ctx.stroke();ctx.restore();}
+ for(const p of v.particles){ctx.save();ctx.globalAlpha=p.t/.45;ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,4,4);ctx.restore();}drawSpectralTrail(.8);ctx.save();ctx.translate(v.x,pangFloatY());ctx.scale(v.facing||1,1);ctx.globalAlpha=v.invuln&&Math.sin(v.elapsed*24)>0?.45:1;ctx.shadowColor='#85baff';ctx.shadowBlur=9;ctx.imageSmoothingEnabled=false;ctx.drawImage(pangGhost,-52,-61,71,96);ctx.restore();
+ ctx.drawImage(hudArt.side,58,14,180,68);ctx.drawImage(hudArt.side,355,14,164,68);ctx.drawImage(hudArt.center,174,3,228,90);for(let i=0;i<3;i++){ctx.save();ctx.globalAlpha=i<health?1:.23;ctx.drawImage(hudArt.heart,87+i*25,29,23,24);ctx.restore();}ctx.drawImage(hudArt.envelope,410,29,27,24);fitWrite('SCORE '+score.toLocaleString(),123,61,12,101,9,'#fff9eb');fitWrite('SPECIAL LEVEL IV',288,38,17,180,12,'#fff9eb');fitWrite('The Haunted Bubbles',288,62,17,188,10,'#fff9eb');fitWrite(v.mail+' / 4',469,48,20,67,12,'#fff9eb');fitWrite('Recover four letters',288,857,15,220,11,'#fff9eb');if(v.ready>0)fitWrite('Get ready…',288,650,23,220,11,'#fff9eb');}
+
 function drawMazeIntro(){
+ const pangPortal=mode==='pangIntro'||mode==='pangReturn';
  const invPortal=mode==='invasionIntro'||mode==='invasionReturn';
  const wallPortal=mode==='wallIntro'||mode==='wallReturn';
- const returning=mode==='mazeReturn'||mode==='wallReturn'||mode==='invasionReturn';
+ const returning=mode==='pangReturn'||mode==='mazeReturn'||mode==='wallReturn'||mode==='invasionReturn';
  const t=portalTime, p=Math.min(1,t/2.4);
  ctx.fillStyle='#10091e';ctx.fillRect(0,0,576,892);
  if(t<2.4){
@@ -890,15 +938,17 @@ function drawMazeIntro(){
   write(returning?'Returning through the veil…':'Beyond the veil…',288,690,26);
  }else if(returning){
   spookyTitle('SPECIAL DELIVERY COMPLETE',288,330,29);
-  spookyTitle(invPortal?'Returning to Level 10':wallPortal?'Returning to Level 7':'Returning to Level 4',288,410,35);
-  write(invPortal?levels[9].name:wallPortal?levels[6].name:levels[3].name,288,480,25);
+  spookyTitle(pangPortal?'All routes delivered!':invPortal?'Returning to Level 10':wallPortal?'Returning to Level 7':'Returning to Level 4',288,410,35);
+  write(pangPortal?'Midnight Dispatch':invPortal?levels[9].name:wallPortal?levels[6].name:levels[3].name,288,480,25);
  }else{
-  spookyTitle(invPortal?'SPECIAL LEVEL III':'SPECIAL LEVEL',288,320,30);spookyTitle(invPortal?'Phantom Invasion':wallPortal?'The Cursed Wall':'The Phantom Maze',288,385,43);
-  write(invPortal?'Defeat the invaders':wallPortal?'Break the cursed bricks':'Collect every letter',288,480,25);write(invPortal?'Recover the four letters':wallPortal?'Recover the four letters':'Return to the mailbox',288,520,25);
-  write(invPortal?'Joystick to move · Tap Shoot':wallPortal?'Drag to guide the spectral orb':'Avoid the creatures of the maze',288,575,21);
+  spookyTitle(pangPortal?'SPECIAL LEVEL IV':invPortal?'SPECIAL LEVEL III':'SPECIAL LEVEL',288,320,30);spookyTitle(pangPortal?'The Haunted Bubbles':invPortal?'Phantom Invasion':wallPortal?'The Cursed Wall':'The Phantom Maze',288,385,43);
+  write(pangPortal?'Pop the spectral bubbles':invPortal?'Defeat the invaders':wallPortal?'Break the cursed bricks':'Collect every letter',288,480,25);write(pangPortal?'Recover the four letters':invPortal?'Recover the four letters':wallPortal?'Recover the four letters':'Return to the mailbox',288,520,25);
+  write(pangPortal?'Joystick to move · Tap Shoot':invPortal?'Joystick to move · Tap Shoot':wallPortal?'Drag to guide the spectral orb':'Avoid the creatures of the maze',288,575,21);
  }
 }
 function draw() {
+ if(mode==='pang'||mode==='pangDone'){drawPang();return;}
+ if(mode==='pangIntro'||mode==='pangReturn'){drawMazeIntro();return;}
  if(mode==='invasionIntro'||mode==='invasionReturn'){drawMazeIntro();return;}
  if(mode==='invasion'||mode==='invasionDone'){drawInvasion();return;}
   if(mode==='mazeIntro'||mode==='mazeReturn'||mode==='wallIntro'||mode==='wallReturn'){drawMazeIntro();return;}
@@ -987,6 +1037,9 @@ function animate(now) {
   else if(mode==='maze') tickMaze(dt);
   else if(mode==='wall') tickWall(dt);
   else if(mode==='invasion')tickInvasion(dt);
+  else if(mode==='pang')tickPang(dt);
+  else if(mode==='pangIntro'){portalTime+=dt;if(portalTime>=5.2){mode='pang';mazeIntroControls(false);invasionControls(true);music.play(6);}}
+  else if(mode==='pangReturn'){portalTime+=dt;if(portalTime>=4.2)showResult('All routes delivered!','Final score: '+score.toLocaleString(),'Back to dispatch',openDispatch);}
   else if(mode==='invasionIntro'){portalTime+=dt;if(portalTime>=5.2){mode='invasion';mazeIntroControls(false);invasionControls(true);music.play(6);}}
   else if(mode==='invasionReturn'){portalTime+=dt;if(portalTime>=4.2){testing=false;startRun(9,score);}} 
   else if(mode==='wallIntro'){portalTime+=dt;if(portalTime>=5.2){mode='wall';mazeIntroControls(false);music.play(5);}}
@@ -994,6 +1047,7 @@ function animate(now) {
   else if(mode==='mazeIntro'){portalTime+=dt;if(portalTime>=5.2){mode='maze';mazeIntroControls(false);gamepad.hidden=false;music.play(3);}}
   else if(mode==='mazeReturn'){portalTime+=dt;if(portalTime>=4.2){testing=false;startRun(3,score);}}
   if(mode==='running') updateSpectralTrail(player.x,player.y-36,dt,1);
+  else if(mode==='pang')updateSpectralTrail(pang.x,pangFloatY(),dt,.8);
   else if(mode==='maze'){const [x,y]=mazePos(maze.p);updateSpectralTrail(mazeLeft+(x+.5)*mazeCell,mazeTop+(y+.5)*mazeCell,dt,.72);}
   else if(mode!=='done'&&mode!=='mazeDone')resetSpectralTrail();
   draw();
@@ -1007,6 +1061,7 @@ levels.forEach((route, index) => routes.add(new Option((index + 1) + ' · ' + ro
 routes.add(new Option('Special stage · The Phantom Maze (Testing)', 'maze'));
 routes.add(new Option('Special stage · The Cursed Wall (Testing)', 'wall'));
 routes.add(new Option('Special stage · Phantom Invasion (Testing)','invasion'));
+routes.add(new Option('Special stage · The Haunted Bubbles (Testing)','pang'));
 let testing = false;
 function openDispatch() {
   mode = 'title';
@@ -1019,7 +1074,7 @@ function openDispatch() {
   start.textContent = 'Start delivery path';
   start.onclick = () => { testing = false; startRun(0); };
 }
-document.querySelector('#test-world').onclick = () => { testing = true; if(routes.value==='maze')startMaze();else if(routes.value==='wall')startWall();else if(routes.value==='invasion')startInvasion();else startRun(Number(routes.value)); };
+document.querySelector('#test-world').onclick = () => { testing = true; if(routes.value==='maze')startMaze();else if(routes.value==='wall')startWall();else if(routes.value==='invasion')startInvasion();else if(routes.value==='pang')startPang();else startRun(Number(routes.value)); };
 document.querySelector('#route-menu').onclick = openDispatch;
 start.onclick = () => { testing = false; startRun(0); };
 // The point where the thumb lands is neutral. Horizontal steering stays
@@ -1087,7 +1142,7 @@ function steer(event) {
 }
 
 joystick.addEventListener('pointerdown', event => {
-  if ((mode !== 'running' && mode !== 'maze' && mode !== 'invasion') || event.button !== 0) return;
+  if ((mode !== 'running' && mode !== 'maze' && mode !== 'invasion' && mode !== 'pang') || event.button !== 0) return;
   event.preventDefault();
   resetStick();
   thumb = null;
@@ -1113,7 +1168,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) clear
 const keys={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'jump',' ':'jump',x:'phase',z:'shoot'};
 const actionFor=event=>keys[event.key]??keys[event.key.toLowerCase()];
 window.addEventListener('keydown',event=>{
-  if(mode==='wall'||mode==='invasion'){if(mode==='invasion'&&[' ','z','Z'].includes(event.key)){event.preventDefault();if(!event.repeat)shoot();return;}const a=actionFor(event);if(a==='left'||a==='right'){event.preventDefault();held.add(a);}return;}
+  if(mode==='wall'||mode==='invasion'||mode==='pang'){if((mode==='invasion'||mode==='pang')&&[' ','z','Z'].includes(event.key)){event.preventDefault();if(!event.repeat)shoot();return;}const a=actionFor(event);if(a==='left'||a==='right'){event.preventDefault();held.add(a);}return;}
   if(mode==='maze'){const d={ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1]}[event.key]||null;if(d){event.preventDefault();mazeDirection(...d);}return;}
   const action=actionFor(event);
   if(mode!=='running'||!action)return;
@@ -1153,7 +1208,7 @@ musicButton.addEventListener('click', () => {
   musicButton.setAttribute('aria-label', muted ? 'Sound off' : 'Sound on');
   musicButton.setAttribute('aria-pressed', String(muted));
 });
-Promise.all([art.decode(), routeArt.decode(), newWorldArt.decode(), chapterThreeArt.decode(), chapterFourArt.decode(), enemyArt.decode(), invasionBG.decode(),invasionGhost.decode(),...Object.values(hudArt).map(img=>img.decode())]).then(()=>{
+Promise.all([pangBG.decode(),pangGhost.decode(),art.decode(), routeArt.decode(), newWorldArt.decode(), chapterThreeArt.decode(), chapterFourArt.decode(), enemyArt.decode(), invasionBG.decode(),invasionGhost.decode(),...Object.values(hudArt).map(img=>img.decode())]).then(()=>{
   prepareArt();
   start.disabled=false;
   music.play(4);

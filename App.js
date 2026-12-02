@@ -43,6 +43,7 @@ export default function App() {
   const playDefeat = useGameCue(require('./generated/defeat.wav'), configured, muted);
   const playMazeDefeat = useGameCue(require('./generated/maze-defeat.wav'), configured, muted);
   const playOrb = useGameCue(require('./generated/orb.wav'), configured, muted);
+  const playPop = useGameCue(require('./generated/pop.wav'), configured, muted);
   const playShot = useGameCue(require('./generated/shot.wav'), configured, muted);
   const shimmer = useAudioPlayer(require('./generated/slip.wav'));
   const [slipping, setSlipping] = useState(false);
@@ -124,6 +125,7 @@ export default function App() {
     if (command?.type === 'mazeDefeat') playMazeDefeat();
     if (command?.type === 'orb') playOrb();
     if (command?.type === 'shot') playShot();
+    if (command?.type === 'pop') playPop();
     if (command?.type === 'slip' && typeof command.value === 'boolean') setSlipping(command.value);
     if (command?.type === 'portal') playPortal();
     if (command?.type === 'stop') setRoute(null);

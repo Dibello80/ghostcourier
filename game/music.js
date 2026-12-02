@@ -64,6 +64,7 @@ function portalSamples(rate) {
   }
   return data;
 }
+function popSamples(rate){const a=new Float32Array(Math.round(rate*.12));let phase=0;for(let i=0;i<a.length;i++){const t=i/rate;phase+=2*Math.PI*(190+950*Math.exp(-t*45))/rate;a[i]=.42*Math.sin(phase)*Math.min(1,t/.002)*Math.exp(-t*40);}return a;}
 const mazeDefeatNotes = [[65,0,.12,.42,'triangle'],[77,.07,.12,.38,'triangle'],[89,.14,.17,.31,'sine'],[96,.22,.18,.24,'triangle']];
 const music = (() => {
   const native = window.ReactNativeWebView;
@@ -171,6 +172,7 @@ const music = (() => {
   }
   return {
     play, stop, toggle, slip, portal,
+    pop: () => {if(native){send('pop');return;}if(muted||!context||context.state!=='running')return;const samples=popSamples(context.sampleRate);const buffer=context.createBuffer(1,samples.length,context.sampleRate);buffer.copyToChannel(samples,0);const source=context.createBufferSource();source.buffer=buffer;source.connect(master);source.start();},
     delivery: () => cue('delivery', deliveryNotes),
     hit: () => cue('hit', hitNotes),
     pickup: () => cue('pickup', pickupNotes),
