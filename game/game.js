@@ -257,6 +257,7 @@ function setAmmo(count) {
 }
 
 function shoot() {
+  if(mode==='invasion'){if(invasion.ready<=0&&invasion.fire<=0){invasion.fire=.27;invasion.shots.push({x:invasion.x,y:invasion.y-53});music.shot();}return;}
   if (mode !== 'running' || ammo === 0 || shotDelay > 0) return;
   setAmmo(ammo - 1);
   shotDelay = .23;
@@ -473,6 +474,7 @@ function tick(dt) {
       music.delivery();
       return;
     }
+    if(levelIndex === 8){testing=false;startInvasion(score);music.delivery();return;}
     if(levelIndex === 5){ testing=false; startWall(score); music.delivery(); return; }
     showResult(lastLevel ? 'All routes delivered!' : 'Mail delivered!',
       level.name + ' · +500 delivery points · Score ' + score.toLocaleString(),
@@ -580,6 +582,7 @@ function mazeResetActors(){
  maze.desired=null; maze.moving=false; maze.invuln=2; maze.ready=1.2;
 }
 function mazeControls(on){
+ canvas.closest('main').classList.remove('invasion-mode');
  canvas.closest('main').classList.toggle('maze-mode',on);
  if(!on) mazeIntroControls(false);
  joystick.setAttribute('aria-label',on?'Lantern joystick. Move in four directions.':'Analog joystick. Drag left or right to move.');
@@ -827,9 +830,45 @@ function spookyTitle(text,x,y,size){
  ctx.shadowColor='#b477e8';ctx.shadowBlur=16;ctx.fillStyle='#ffe0a8';
  ctx.strokeText(text,x,y);ctx.fillText(text,x,y);ctx.restore();
 }
+const invasionBG=new Image(); invasionBG.src='./assets/invasion-bg.png';
+const invasionGhost=new Image(); invasionGhost.src='./assets/invasion-ghost.png';
+const invPatterns=[['...####...','..######..','.########.','##.####.##','##########','..##..##..','.##....##.'],['..#.....#..','...#...#...','..#######..','.##.###.##.','###########','#.#######.#','#.#.....#.#','...##.##...'],['...#####...','.#########.','###########','###.###.###','###########','..###.###..','..#.....#..']];
+const invColors=['#bc6dff','#42e8ff','#69ff78','#ffd451','#ff525b'];
+let invasion=null;
+function startInvasion(carried=0){
+ score=carried;health=3;clearInput();setPhase(0);setAmmo(0);resetSpectralTrail();
+ invasion={entry:carried,x:288,target:288,y:739,dir:1,shift:0,drop:0,elapsed:0,ready:1.2,fire:0,enemyFire:1.2,mail:0,shots:[],hostile:[],particles:[],pointer:null,invuln:0,foes:[]};
+ for(let r=0;r<5;r++)for(let c=0;c<6;c++)invasion.foes.push({x:83+c*82,y:208+r*65,row:r,mail:[[1,0],[1,5],[3,3],[4,0]].some(([a,b])=>a===r&&b===c),alive:true});
+ mode='invasionIntro';portalTime=0;mazeControls(false);mazeIntroControls(true);panel.hidden=true;objective.hidden=true;gamepad.hidden=thumbZone.hidden=true;document.querySelector('#dispatch').hidden=true;music.stop();music.portal();status.value='Special level III: Phantom Invasion.';
+}
+function invasionAim(e){const r=canvas.getBoundingClientRect();invasion.target=Math.max(42,Math.min(534,(e.clientX-r.left)*576/r.width));}
+function invasionControls(on){canvas.closest('main').classList.toggle('invasion-mode',on);gamepad.hidden=!on;shootButton.hidden=!on;shootButton.setAttribute('aria-label','Shoot');}
+function invasionEnd(won){invasionControls(false);clearInput();music.stop();if(won){score+=500;mode='invasionReturn';portalTime=0;mazeIntroControls(true);music.delivery();music.portal();return;}mode='invasionDone';heading.textContent='Out of hearts';instructions.textContent='Retry Phantom Invasion with three hearts.';start.textContent='Retry special level';start.onclick=()=>startInvasion(invasion.entry);panel.hidden=false;}
+function tickInvasion(dt){const v=invasion;v.elapsed+=dt;v.invuln=Math.max(0,v.invuln-dt);if(v.ready>0){v.ready-=dt;return;}
+ const direction=stick?.direction||Number(held.has('right'))-Number(held.has('left'));v.x=Math.max(42,Math.min(534,v.x+direction*290*dt));
+ const live=v.foes.filter(f=>f.alive);if(!live.length){invasionEnd(true);return;}
+ v.shift+=v.dir*(23+(30-live.length)*1.7)*dt;if(live.some(f=>f.x+v.shift<27||f.x+v.shift>549)){v.shift-=v.dir*(23+(30-live.length)*1.7)*dt;v.dir*=-1;v.drop+=17;}
+ if(live.some(f=>f.y+v.drop>v.y-35)){invasionEnd(false);return;}
+ v.fire=Math.max(0,v.fire-dt);
+ v.enemyFire-=dt;if(v.enemyFire<=0){v.enemyFire=.75+Math.random()*.65;const f=live[Math.floor(Math.random()*live.length)];v.hostile.push({x:f.x+v.shift,y:f.y+v.drop+20});}
+ for(const s of v.shots){s.y-=470*dt;for(const f of [...live].reverse()){if(!f.alive||s.hit)continue;if(Math.abs(s.x-f.x-v.shift)<23&&Math.abs(s.y-f.y-v.drop)<19){s.hit=true;f.alive=false;score+=f.mail?100:30;music.mazeDefeat();if(f.mail){v.mail++;music.orb();}for(let k=0;k<12;k++)v.particles.push({x:f.x+v.shift,y:f.y+v.drop,vx:(Math.random()-.5)*180,vy:(Math.random()-.5)*180,t:.4,c:invColors[f.row]});if(v.mail===4){invasionEnd(true);return;}}}}
+ v.shots=v.shots.filter(s=>!s.hit&&s.y>95);for(const s of v.hostile){s.y+=240*dt;if(v.invuln<=0&&Math.abs(s.x-v.x)<26&&Math.abs(s.y-v.y)<35){s.hit=true;health--;v.invuln=1.4;music.hit();if(!health){invasionEnd(false);return;}}}v.hostile=v.hostile.filter(s=>!s.hit&&s.y<892);
+ for(const p of v.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt;}v.particles=v.particles.filter(p=>p.t>0);
+}
+function drawInvasion(){const v=invasion;ctx.drawImage(invasionBG,0,0,576,892);ctx.fillStyle='rgba(5,12,29,.12)';ctx.fillRect(0,0,576,892);
+ for(const f of v.foes){if(!f.alive)continue;const x=f.x+v.shift,y=f.y+v.drop,pat=invPatterns[f.row%3],c=invColors[f.row],px=4;ctx.save();ctx.translate(x,y);ctx.shadowColor=c;ctx.shadowBlur=9;ctx.fillStyle=c;pat.forEach((line,j)=>[...line].forEach((k,i)=>{if(k==='#'){ctx.fillRect((i-line.length/2)*px,(j-pat.length/2)*px,px-.35,px-.35);}}));ctx.restore();if(f.mail){ctx.save();ctx.shadowColor='#ffcf73';ctx.shadowBlur=9;ctx.drawImage(hudArt.envelope,x-13,y+15,26,20);ctx.restore();}}
+ for(const s of [...v.shots,...v.hostile]){ctx.save();const hostile=v.hostile.includes(s);ctx.shadowColor=hostile?'#ff6a79':'#4cbaff';ctx.shadowBlur=12;ctx.fillStyle=hostile?'#ff9a97':'#e2f7ff';ctx.fillRect(s.x-3,s.y-9,6,18);ctx.restore();}
+ for(const p of v.particles){ctx.save();ctx.globalAlpha=p.t/.4;ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,4,4);ctx.restore();}
+ ctx.save();ctx.shadowColor='#83c9ff';ctx.shadowBlur=12;ctx.globalAlpha=v.invuln&&Math.sin(v.elapsed*24)>0?.45:1;ctx.drawImage(invasionGhost,v.x-37,v.y-55,74,110);ctx.restore();
+ ctx.drawImage(hudArt.side,58,14,180,68);ctx.drawImage(hudArt.side,355,14,164,68);ctx.drawImage(hudArt.center,174,3,228,90);for(let i=0;i<3;i++){ctx.save();ctx.globalAlpha=i<health?1:.23;ctx.drawImage(hudArt.heart,87+i*25,29,23,24);ctx.restore();}ctx.drawImage(hudArt.envelope,410,29,27,24);
+ fitWrite('SCORE '+score.toLocaleString(),123,61,12,101,9,'#fff9eb');fitWrite('SPECIAL LEVEL III',288,38,17,180,12,'#fff9eb');fitWrite('Phantom Invasion',288,62,17,188,10,'#fff9eb');fitWrite(v.mail+' / 4',469,48,20,67,12,'#fff9eb');
+ if(v.ready>0)fitWrite('Get ready…',288,635,24,400,12,'#fff9eb');
+ fitWrite('Recover four letters',288,857,15,220,11,'#fff9eb');}
+
 function drawMazeIntro(){
+ const invPortal=mode==='invasionIntro'||mode==='invasionReturn';
  const wallPortal=mode==='wallIntro'||mode==='wallReturn';
- const returning=mode==='mazeReturn'||mode==='wallReturn';
+ const returning=mode==='mazeReturn'||mode==='wallReturn'||mode==='invasionReturn';
  const t=portalTime, p=Math.min(1,t/2.4);
  ctx.fillStyle='#10091e';ctx.fillRect(0,0,576,892);
  if(t<2.4){
@@ -849,15 +888,17 @@ function drawMazeIntro(){
   write(returning?'Returning through the veil…':'Beyond the veil…',288,690,26);
  }else if(returning){
   spookyTitle('SPECIAL DELIVERY COMPLETE',288,330,29);
-  spookyTitle(wallPortal?'Returning to Level 7':'Returning to Level 4',288,410,35);
-  write(wallPortal?levels[6].name:levels[3].name,288,480,25);
+  spookyTitle(invPortal?'All routes delivered!':wallPortal?'Returning to Level 7':'Returning to Level 4',288,410,35);
+  write(invPortal?'Midnight Dispatch':wallPortal?levels[6].name:levels[3].name,288,480,25);
  }else{
-  spookyTitle('SPECIAL LEVEL',288,320,30);spookyTitle(wallPortal?'The Cursed Wall':'The Phantom Maze',288,385,43);
-  write(wallPortal?'Break the cursed bricks':'Collect every letter',288,480,25);write(wallPortal?'Recover the four letters':'Return to the mailbox',288,520,25);
-  write(wallPortal?'Drag to guide the spectral orb':'Avoid the creatures of the maze',288,575,21);
+  spookyTitle(invPortal?'SPECIAL LEVEL III':'SPECIAL LEVEL',288,320,30);spookyTitle(invPortal?'Phantom Invasion':wallPortal?'The Cursed Wall':'The Phantom Maze',288,385,43);
+  write(invPortal?'Defeat the invaders':wallPortal?'Break the cursed bricks':'Collect every letter',288,480,25);write(invPortal?'Recover the four letters':wallPortal?'Recover the four letters':'Return to the mailbox',288,520,25);
+  write(invPortal?'Joystick to move · Tap Shoot':wallPortal?'Drag to guide the spectral orb':'Avoid the creatures of the maze',288,575,21);
  }
 }
 function draw() {
+ if(mode==='invasionIntro'||mode==='invasionReturn'){drawMazeIntro();return;}
+ if(mode==='invasion'||mode==='invasionDone'){drawInvasion();return;}
   if(mode==='mazeIntro'||mode==='mazeReturn'||mode==='wallIntro'||mode==='wallReturn'){drawMazeIntro();return;}
   if(mode==='wall'||mode==='wallDone'){drawWall();return;}
   if(mode==='maze'||mode==='mazeDone'){drawMaze();return;}
@@ -943,6 +984,9 @@ function animate(now) {
   if(mode==='running') tick(dt);
   else if(mode==='maze') tickMaze(dt);
   else if(mode==='wall') tickWall(dt);
+  else if(mode==='invasion')tickInvasion(dt);
+  else if(mode==='invasionIntro'){portalTime+=dt;if(portalTime>=5.2){mode='invasion';mazeIntroControls(false);invasionControls(true);music.play(6);}}
+  else if(mode==='invasionReturn'){portalTime+=dt;if(portalTime>=4.2){mode='invasionDone';mazeIntroControls(false);heading.textContent='All routes delivered!';instructions.textContent='Final score: '+score.toLocaleString();start.textContent='Back to dispatch';start.onclick=openDispatch;panel.hidden=false;}} 
   else if(mode==='wallIntro'){portalTime+=dt;if(portalTime>=5.2){mode='wall';mazeIntroControls(false);music.play(5);}}
   else if(mode==='wallReturn'){portalTime+=dt;if(portalTime>=4.2){testing=false;startRun(6,score);}}
   else if(mode==='mazeIntro'){portalTime+=dt;if(portalTime>=5.2){mode='maze';mazeIntroControls(false);gamepad.hidden=false;music.play(3);}}
@@ -960,6 +1004,7 @@ const routes = document.querySelector('#routes');
 levels.forEach((route, index) => routes.add(new Option((index + 1) + ' · ' + route.name, index)));
 routes.add(new Option('Special stage · The Phantom Maze (Testing)', 'maze'));
 routes.add(new Option('Special stage · The Cursed Wall (Testing)', 'wall'));
+routes.add(new Option('Special stage · Phantom Invasion (Testing)','invasion'));
 let testing = false;
 function openDispatch() {
   mode = 'title';
@@ -972,7 +1017,7 @@ function openDispatch() {
   start.textContent = 'Start delivery path';
   start.onclick = () => { testing = false; startRun(0); };
 }
-document.querySelector('#test-world').onclick = () => { testing = true; if(routes.value==='maze')startMaze();else if(routes.value==='wall')startWall();else startRun(Number(routes.value)); };
+document.querySelector('#test-world').onclick = () => { testing = true; if(routes.value==='maze')startMaze();else if(routes.value==='wall')startWall();else if(routes.value==='invasion')startInvasion();else startRun(Number(routes.value)); };
 document.querySelector('#route-menu').onclick = openDispatch;
 start.onclick = () => { testing = false; startRun(0); };
 // The point where the thumb lands is neutral. Horizontal steering stays
@@ -1040,7 +1085,7 @@ function steer(event) {
 }
 
 joystick.addEventListener('pointerdown', event => {
-  if ((mode !== 'running' && mode !== 'maze') || event.button !== 0) return;
+  if ((mode !== 'running' && mode !== 'maze' && mode !== 'invasion') || event.button !== 0) return;
   event.preventDefault();
   resetStick();
   thumb = null;
@@ -1066,7 +1111,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) clear
 const keys={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'jump',' ':'jump',x:'phase',z:'shoot'};
 const actionFor=event=>keys[event.key]??keys[event.key.toLowerCase()];
 window.addEventListener('keydown',event=>{
-  if(mode==='wall'){const a=actionFor(event);if(a==='left'||a==='right'){event.preventDefault();held.add(a);}return;}
+  if(mode==='wall'||mode==='invasion'){if(mode==='invasion'&&[' ','z','Z'].includes(event.key)){event.preventDefault();if(!event.repeat)shoot();return;}const a=actionFor(event);if(a==='left'||a==='right'){event.preventDefault();held.add(a);}return;}
   if(mode==='maze'){const d={ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1]}[event.key]||null;if(d){event.preventDefault();mazeDirection(...d);}return;}
   const action=actionFor(event);
   if(mode!=='running'||!action)return;
@@ -1087,7 +1132,7 @@ for (const type of ['pointerup','pointercancel']) {
 }
 canvas.addEventListener('pointerdown',e=>{if(mode==='wall'&&e.button===0){canvas.setPointerCapture(e.pointerId);wall.pointer=e.pointerId;wallAim(e);return;}if(mode==='maze'&&e.button===0){canvas.setPointerCapture(e.pointerId);mazeSwipe={id:e.pointerId,x:e.clientX,y:e.clientY};}});
 canvas.addEventListener('pointermove',e=>{if(mode==='wall'&&wall.pointer===e.pointerId){wallAim(e);return;}if(mode==='maze'&&mazeSwipe?.id===e.pointerId){const dx=e.clientX-mazeSwipe.x,dy=e.clientY-mazeSwipe.y;if(Math.hypot(dx,dy)>12){mazeDirection(dx,dy);mazeSwipe.x=e.clientX;mazeSwipe.y=e.clientY;}}});
-for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(mazeSwipe?.id===e.pointerId)mazeSwipe=null;if(wall?.pointer===e.pointerId)wall.pointer=null;});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(mazeSwipe?.id===e.pointerId)mazeSwipe=null;if(wall?.pointer===e.pointerId)wall.pointer=null;if(invasion?.pointer===e.pointerId)invasion.pointer=null;});
 const gameSurface = canvas.closest('main');
 for (const type of ['selectstart', 'contextmenu']) {
   gameSurface.addEventListener(type, event => {
@@ -1106,7 +1151,7 @@ musicButton.addEventListener('click', () => {
   musicButton.setAttribute('aria-label', muted ? 'Sound off' : 'Sound on');
   musicButton.setAttribute('aria-pressed', String(muted));
 });
-Promise.all([art.decode(), routeArt.decode(), newWorldArt.decode(), chapterThreeArt.decode(), enemyArt.decode(), ...Object.values(hudArt).map(img=>img.decode())]).then(()=>{
+Promise.all([art.decode(), routeArt.decode(), newWorldArt.decode(), chapterThreeArt.decode(), enemyArt.decode(), invasionBG.decode(),invasionGhost.decode(),...Object.values(hudArt).map(img=>img.decode())]).then(()=>{
   prepareArt();
   start.disabled=false;
   music.play(4);

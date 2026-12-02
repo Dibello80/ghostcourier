@@ -36,6 +36,7 @@ export default function App() {
   const fourth = useAudioPlayer(require('./generated/route-4.wav'));
   const menuTheme = useAudioPlayer(require('./generated/route-5.wav'));
   const wallTheme = useAudioPlayer(require('./generated/route-6.wav'));
+  const invasionTheme = useAudioPlayer(require('./generated/route-7.wav'));
   const playDelivery = useGameCue(require('./generated/delivery.wav'), configured, muted);
   const playHit = useGameCue(require('./generated/hit.wav'), configured, muted);
   const playPickup = useGameCue(require('./generated/pickup.wav'), configured, muted);
@@ -82,10 +83,10 @@ export default function App() {
 
   useEffect(() => {
     if (!configured) return;
-    [first, second, third, fourth, menuTheme, wallTheme].forEach((player, index) => {
+    [first, second, third, fourth, menuTheme, wallTheme, invasionTheme].forEach((player, index) => {
       if (index === route) {
         player.loop = true;
-        player.volume = index === 3 ? .55 : 1;
+        player.volume = index === 3 ? .55 : index === 6 ? .70 : 1;
         player.muted = muted;
         if (lastRoute.current !== route || !player.playing) {
           player.seekTo(0).catch(() => {});
@@ -96,7 +97,7 @@ export default function App() {
       }
     });
     lastRoute.current = route;
-  }, [configured, first, second, third, fourth, menuTheme, wallTheme, route, muted]);
+  }, [configured, first, second, third, fourth, menuTheme, wallTheme, invasionTheme, route, muted]);
 
   useEffect(() => { shimmer.muted = muted; }, [shimmer, muted]);
 
@@ -126,7 +127,7 @@ export default function App() {
     if (command?.type === 'slip' && typeof command.value === 'boolean') setSlipping(command.value);
     if (command?.type === 'portal') playPortal();
     if (command?.type === 'stop') setRoute(null);
-    if (command?.type === 'route' && [0, 1, 2, 3, 4, 5].includes(command.value)) setRoute(command.value);
+    if (command?.type === 'route' && [0, 1, 2, 3, 4, 5, 6].includes(command.value)) setRoute(command.value);
     if (command?.type === 'mute' && typeof command.value === 'boolean') setMuted(command.value);
   }
 
