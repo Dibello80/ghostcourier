@@ -66,6 +66,12 @@ function portalSamples(rate) {
 }
 function popSamples(rate){const a=new Float32Array(Math.round(rate*.12));let phase=0;for(let i=0;i<a.length;i++){const t=i/rate;phase+=2*Math.PI*(190+950*Math.exp(-t*45))/rate;a[i]=.42*Math.sin(phase)*Math.min(1,t/.002)*Math.exp(-t*40);}return a;}
 const mazeDefeatNotes = [[65,0,.12,.42,'triangle'],[77,.07,.12,.38,'triangle'],[89,.14,.17,.31,'sine'],[96,.22,.18,.24,'triangle']];
+// Original short arcade damage burst for Phantom Invasion.
+function invasionHitSamples(rate){
+ const a=new Float32Array(Math.round(rate*.28));let phase=0,seed=12345;
+ for(let i=0;i<a.length;i++){const t=i/rate;seed=(Math.imul(seed,1664525)+1013904223)>>>0;const noise=seed/4294967296*2-1;phase+=2*Math.PI*(95+260*Math.exp(-t*14))/rate;const env=Math.min(1,t/.003)*Math.exp(-t*13);a[i]=env*(.42*Math.sign(Math.sin(phase))+.24*noise);}
+ return a;
+}
 const music = (() => {
   const native = window.ReactNativeWebView;
   const send = (type, value) => native.postMessage(JSON.stringify({ type, value }));
@@ -174,6 +180,7 @@ const music = (() => {
     play, stop, toggle, slip, portal,
     pop: () => {if(native){send('pop');return;}if(muted||!context||context.state!=='running')return;const samples=popSamples(context.sampleRate);const buffer=context.createBuffer(1,samples.length,context.sampleRate);buffer.copyToChannel(samples,0);const source=context.createBufferSource();source.buffer=buffer;source.connect(master);source.start();},
     delivery: () => cue('delivery', deliveryNotes),
+    invasionHit: () => {if(native){send('invasionHit');return;}if(muted||!context||context.state!=='running')return;const samples=invasionHitSamples(context.sampleRate);const buffer=context.createBuffer(1,samples.length,context.sampleRate);buffer.copyToChannel(samples,0);const source=context.createBufferSource();source.buffer=buffer;source.connect(master);source.start();},
     hit: () => cue('hit', hitNotes),
     pickup: () => cue('pickup', pickupNotes),
     defeat: () => cue('defeat', defeatNotes),

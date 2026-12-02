@@ -915,7 +915,7 @@ function tickInvasion(dt){const v=invasion;v.elapsed+=dt;v.invuln=Math.max(0,v.i
  v.fire=Math.max(0,v.fire-dt);
  v.enemyFire-=dt;if(v.enemyFire<=0){v.enemyFire=.75+Math.random()*.65;const f=live[Math.floor(Math.random()*live.length)];v.hostile.push({x:f.x+v.shift,y:f.y+v.drop+20});}
  for(const s of v.shots){s.y-=470*dt;for(const f of [...live].reverse()){if(!f.alive||s.hit)continue;if(Math.abs(s.x-f.x-v.shift)<23&&Math.abs(s.y-f.y-v.drop)<19){s.hit=true;f.alive=false;score+=f.mail?100:30;music.mazeDefeat();if(f.mail){v.mail++;music.orb();}for(let k=0;k<12;k++)v.particles.push({x:f.x+v.shift,y:f.y+v.drop,vx:(Math.random()-.5)*180,vy:(Math.random()-.5)*180,t:.4,c:invColors[f.row]});if(v.mail===4){invasionEnd(true);return;}}}}
- v.shots=v.shots.filter(s=>!s.hit&&s.y>95);for(const s of v.hostile){s.y+=240*dt;if(v.invuln<=0&&Math.abs(s.x-v.x)<26&&Math.abs(s.y-v.y)<35){s.hit=true;health--;v.invuln=1.4;music.hit();if(!health){invasionEnd(false);return;}}}v.hostile=v.hostile.filter(s=>!s.hit&&s.y<892);
+ v.shots=v.shots.filter(s=>!s.hit&&s.y>95);for(const s of v.hostile){s.y+=240*dt;if(v.invuln<=0&&Math.abs(s.x-v.x)<26&&Math.abs(s.y-v.y)<35){s.hit=true;health--;v.invuln=1.4;music.invasionHit();if(!health){invasionEnd(false);return;}}}v.hostile=v.hostile.filter(s=>!s.hit&&s.y<892);
  for(const p of v.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt;}v.particles=v.particles.filter(p=>p.t>0);
 }
 function drawInvasion(){const v=invasion;ctx.drawImage(invasionBG,0,0,576,892);ctx.fillStyle='rgba(5,12,29,.12)';ctx.fillRect(0,0,576,892);

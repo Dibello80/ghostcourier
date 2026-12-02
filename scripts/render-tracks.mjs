@@ -2,7 +2,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 
 const source = await readFile(new URL('../game/music.js', import.meta.url), 'utf8');
-const { songs, deliveryNotes, hitNotes, pickupNotes, defeatNotes, orbNotes, shotNotes, slipLoop, portalSamples, popSamples, mazeDefeatNotes } = runInNewContext(source.slice(0, source.indexOf('const music =')) + '\n({ songs, deliveryNotes, hitNotes, pickupNotes, defeatNotes, orbNotes, shotNotes, slipLoop, portalSamples, popSamples, mazeDefeatNotes })');
+const { songs, deliveryNotes, hitNotes, pickupNotes, defeatNotes, orbNotes, shotNotes, slipLoop, portalSamples, popSamples, invasionHitSamples, mazeDefeatNotes } = runInNewContext(source.slice(0, source.indexOf('const music =')) + '\n({ songs, deliveryNotes, hitNotes, pickupNotes, defeatNotes, orbNotes, shotNotes, slipLoop, portalSamples, popSamples, invasionHitSamples, mazeDefeatNotes })');
 const folder = new URL('../generated/', import.meta.url);
 await mkdir(folder, { recursive: true });
 const rate = 22050;
@@ -52,6 +52,7 @@ for (const [filename, notes, length] of [
 
 await writeWav('portal.wav', portalSamples(rate));
 await writeWav('pop.wav', popSamples(rate));
+await writeWav('invasion-hit.wav', invasionHitSamples(rate));
 
 const shimmer = new Float32Array(Math.round(rate * slipLoop.length));
 for (let i = 0; i < shimmer.length; i++) {

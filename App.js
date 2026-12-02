@@ -38,6 +38,7 @@ export default function App() {
   const wallTheme = useAudioPlayer(require('./generated/route-6.wav'));
   const invasionTheme = useAudioPlayer(require('./generated/route-7.wav'));
   const playDelivery = useGameCue(require('./generated/delivery.wav'), configured, muted);
+  const playInvasionHit = useGameCue(require('./generated/invasion-hit.wav'), configured, muted);
   const playHit = useGameCue(require('./generated/hit.wav'), configured, muted);
   const playPickup = useGameCue(require('./generated/pickup.wav'), configured, muted);
   const playDefeat = useGameCue(require('./generated/defeat.wav'), configured, muted);
@@ -119,6 +120,7 @@ export default function App() {
     let command;
     try { command = JSON.parse(event.nativeEvent.data); } catch { return; }
     if (command?.type === 'delivery') playDelivery();
+    if (command?.type === 'invasionHit') playInvasionHit();
     if (command?.type === 'hit') playHit();
     if (command?.type === 'pickup') playPickup();
     if (command?.type === 'defeat') playDefeat();
