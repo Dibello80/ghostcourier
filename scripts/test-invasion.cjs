@@ -5,7 +5,7 @@ portalTime=5.2;animate(1020);if(mode!=='invasion')throw Error('intro');
 invasion.ready=0;invasion.fire=100;invasion.enemyFire=100;held.add('right');tickInvasion(.02);held.clear();if(invasion.x<=288)throw Error('movement');
 for(const f of invasion.foes.filter(f=>f.mail)){invasion.shots=[{x:f.x+invasion.shift,y:f.y+invasion.drop}];tickInvasion(0);}
 if(mode!=='invasionReturn'||invasion.mail!==4||score!==1900||!invasion.foes.some(f=>f.alive))throw Error('victory');
-portalTime=4.2;animate(1040);if(mode!=='invasionDone')throw Error('return');
+portalTime=4.2;animate(1040);if(mode!=='running'||levelIndex!==9||score!==1900)throw Error('return');
 startInvasion(500);mode='invasion';invasion.ready=0;invasion.fire=100;invasion.enemyFire=100;
 for(let i=0;i<3;i++){invasion.invuln=0;invasion.hostile=[{x:invasion.x,y:invasion.y}];tickInvasion(0);}
 if(mode!=='invasionDone'||health!==0)throw Error('loss');start.onclick();if(mode!=='invasionIntro'||health!==3||score!==500)throw Error('retry');
