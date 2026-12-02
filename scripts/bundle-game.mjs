@@ -8,8 +8,8 @@ const [index, css, music, gameplay, original, routes, enemies, worlds, chapterTh
 ]);
 
 const images = { original, routes, enemies, 'rooftop-worlds': worlds, 'chapter-three-worlds': chapterThreeWorlds, 'maze-banner': mazeBanner, 'maze-stone': mazeStone, 'wall-banner': wallBanner };
-for(const name of ['spectral-skull','chapter-four-worlds','hud-heart','hud-envelope','hud-center','hud-side','invasion-bg','invasion-ghost','pang-bg','pang-ghost','pang-crow']) images[name]=await read('assets/'+name+'.png');
-const inlineGame = gameplay.replace(/\.\/assets\/(spectral-skull|original|routes|enemies|rooftop-worlds|chapter-three-worlds|chapter-four-worlds|maze-banner|maze-stone|wall-banner|hud-heart|hud-envelope|hud-center|hud-side|invasion-bg|invasion-ghost|pang-bg|pang-ghost|pang-crow)\.png/g,
+for(const name of ['gargoyle','chandelier','spectral-skull','chapter-four-worlds','hud-heart','hud-envelope','hud-center','hud-side','invasion-bg','invasion-ghost','pang-bg','pang-ghost','pang-crow']) images[name]=await read('assets/'+name+'.png');
+const inlineGame = gameplay.replace(/\.\/assets\/(gargoyle|chandelier|spectral-skull|original|routes|enemies|rooftop-worlds|chapter-three-worlds|chapter-four-worlds|maze-banner|maze-stone|wall-banner|hud-heart|hud-envelope|hud-center|hud-side|invasion-bg|invasion-ghost|pang-bg|pang-ghost|pang-crow)\.png/g,
   (_, name) => 'data:image/png;base64,' + images[name].toString('base64'));
 
 const inlineScript = (html, name, script) => html.replace(

@@ -1,3 +1,5 @@
+const gargoyleArt=new Image();gargoyleArt.src='./assets/gargoyle.png';
+const chandelierArt=new Image();chandelierArt.src='./assets/chandelier.png';
 'use strict';
 const skullArt=new Image();skullArt.src='./assets/spectral-skull.png';
 const pangBG=new Image();pangBG.src='./assets/pang-bg.png';
@@ -145,8 +147,13 @@ const chapterBridges={2:bridgeSpec,3:{x:1005,end:1075,y:378,type:'roof',moving:t
 // Chapter III: local, telegraphed environmental challenges.
 levels[6].enemies[2]=['skull',900,292,48];
 levels[7].enemies[3]=['skull',1600,294,55];
-const chapterHazards={6:[{kind:'rise',x:1450,y:752}],7:[{kind:'fall',x:1430,y:340},{kind:'fall',x:2460,y:415}],8:[{kind:'swoop',x:1400,y:335},{kind:'swoop',x:3010,y:516}]};
+const chapterHazards={6:[{kind:'rise',x:1450,y:752}],7:[{kind:'fall',x:1430,y:340},{kind:'fall',x:2460,y:415}],8:[{kind:'swoop',x:1400,y:335},{kind:'swoop',x:3010,y:516}],9:[{kind:'gargoyle',x:910,y:340}],10:[{kind:'swoop',x:1850,y:415}],11:[{kind:'gargoyle',x:850,y:338},{kind:'gargoyle',x:3740,y:595}]};
 let hazards=[], fragile=null;
+// Late chapter mechanisms remain optional alternate crossings, never removing mandatory letter platforms.
+const lateSpecs={10:[{x:2278,end:2318,y:610,type:'roof',moving:true,axis:'y',amplitude:95},{x:1335,end:1370,y:378,type:'roof',vanishing:true}],11:[{x:2917,end:2968,y:620,type:'roof',moving:true,axis:'y',amplitude:100},{x:1333,end:1372,y:302,type:'roof',vanishing:true},{x:3868,end:3907,y:550,type:'roof',vanishing:true}]};
+let latePlatforms=[],lateClock=0;
+function updateLatePlatforms(dt){lateClock+=dt;for(const p of latePlatforms){const old=p.y;if(p.axis==='y'){p.y=p.baseY+p.amplitude*Math.sin(lateClock*1.2);if(player.grounded&&Math.abs(player.y-old)<.01&&player.x+11>p.x&&player.x-11<p.end)player.y=p.y;}if(p.vanishing){const was=p.active;p.active=(lateClock%4)<2.9;if(was&&!p.active&&player.grounded&&Math.abs(player.y-p.y)<.01&&player.x+11>p.x&&player.x-11<p.end)player.grounded=false;}}}
+
 function updateChapterHazards(dt){
  if(fragile){if(fragile.down>0){fragile.down=Math.max(0,fragile.down-dt);if(!fragile.down)fragile.load=0;}else if(player.grounded&&player.y===fragile.y&&player.x>fragile.x-11&&player.x<fragile.end+11){fragile.load+=dt;if(fragile.load>=.85){fragile.down=2.1;player.grounded=false;}}else fragile.load=0;}
  for(const h of hazards){
@@ -154,9 +161,9 @@ function updateChapterHazards(dt){
   if(h.state==='attack'&&phase<=0){const a=hazardPosition(h);if(Math.abs(player.x-a.x)<24&&player.y>a.y-18&&player.y-49<a.y+16)damage(false,a.x);if(mode!=='running')return;}
  }
 }
-function hazardPosition(h){const f=Math.max(0,Math.min(1,1-h.t/.65));return {x:h.kind==='swoop'?h.x-100+200*f:h.x,y:h.kind==='fall'?h.y-150+150*f:h.kind==='swoop'?h.y-105+78*Math.sin(f*Math.PI):h.y-16};}
+function hazardPosition(h){const f=Math.max(0,Math.min(1,1-h.t/.65));return {x:(h.kind==='swoop'||h.kind==='gargoyle')?h.x-100+200*f:h.x,y:(h.kind==='fall'||h.kind==='chandelier')?h.y-150+150*f:(h.kind==='swoop'||h.kind==='gargoyle')?h.y-105+78*Math.sin(f*Math.PI):h.y-16};}
 let bridge=null, bridgeClock=0;
-function routePlatforms(){const base=bridge?[...level.platforms,bridge]:level.platforms;return fragile&&fragile.down<=0?[...base,fragile]:base;}
+function routePlatforms(){const base=bridge?[...level.platforms,bridge]:level.platforms;const all=fragile&&fragile.down<=0?[...base,fragile]:base;return [...all,...latePlatforms.filter(p=>p.active)];}
 function updateBridge(dt){
   if(!bridge)return;
   bridgeClock+=dt;
@@ -245,6 +252,7 @@ function startRun(index = 0, carriedScore = 0) {
   levelIndex = index;
   level = levels[index];
   hazards=(chapterHazards[index]||[]).map(h=>({...h,state:'idle',t:0}));fragile=index===6?{x:1030,end:1060,y:380,type:'roof',load:0,down:0}:null;
+  lateClock=0;latePlatforms=(lateSpecs[index]||[]).map(p=>({...p,baseY:p.y,active:true}));
   bridgeClock=0; bridge=chapterBridges[index]?{...chapterBridges[index]}:null;
   score = entryScore = carriedScore;
   health = 3;
@@ -417,7 +425,7 @@ function tick(dt) {
   const p = player;
   const { wall, mail } = level;
   updateBridge(dt);
-  updateChapterHazards(dt);if(mode!=='running')return;
+  updateLatePlatforms(dt);updateChapterHazards(dt);if(mode!=='running')return;
   const platforms=routePlatforms();
   time += dt;
   for (const enemy of enemies) {
@@ -1047,6 +1055,7 @@ function draw() {
     else texture(s.x,s.y,s.end-s.x,s.type==='street'?37:25,150,550,113,37);
     ctx.fillStyle=s.type==='roof'?'#a88fad':'#d7b39a';
     ctx.fillRect(s.x,s.y,s.end-s.x,2);
+    if(s.vanishing){ctx.save();ctx.strokeStyle='#c4a9df';ctx.globalAlpha=lateClock%4>2.3?.35+.3*Math.sin(time*20):.8;ctx.strokeRect(s.x+2,s.y+2,s.end-s.x-4,23);ctx.restore();}
     if(s.moving){
       ctx.save();ctx.shadowColor='#9bb9ff';ctx.shadowBlur=8;
       ctx.strokeStyle='#b3b5d4';ctx.lineWidth=1.5;
@@ -1057,7 +1066,8 @@ function draw() {
     }
   }
   if(fragile&&fragile.down<=0){ctx.save();ctx.strokeStyle='#31243a';ctx.lineWidth=2;for(let x=fragile.x+8;x<fragile.end;x+=12){ctx.beginPath();ctx.moveTo(x,fragile.y);ctx.lineTo(x-3,fragile.y+9);ctx.lineTo(x+4,fragile.y+20);ctx.stroke();}ctx.restore();}
-  for(const h of hazards){if(h.state!=='warning'&&h.state!=='attack')continue;ctx.save();if(h.state==='warning'){ctx.globalAlpha=.55+.35*Math.sin(time*17);ctx.strokeStyle='#e3ab72';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(h.x,h.y-2,26,5,0,0,Math.PI*2);ctx.stroke();}else{const a=hazardPosition(h);if(h.kind==='fall'){ctx.translate(a.x,a.y);ctx.rotate(.45);texture(-24,-8,48,16,150,550,113,37);}else if(h.kind==='swoop'){const f=enemyFrames.bat[Number(Math.sin(time*16)>0)];ctx.drawImage(enemyArt,...f.source,a.x-38,a.y-19,76,38);}else{ctx.translate(a.x,a.y);ctx.shadowColor='#9ca8dd';ctx.shadowBlur=7;ctx.drawImage(skullArt,-20,-21,40,40);}}ctx.restore();}
+  for(const p of latePlatforms){if(p.vanishing&&!p.active){ctx.save();ctx.strokeStyle='#9f8abf66';ctx.setLineDash([4,5]);ctx.strokeRect(p.x,p.y,p.end-p.x,25);ctx.restore();}}
+  for(const h of hazards){if(h.kind==='gargoyle'&&h.state!=='attack'){ctx.save();ctx.globalAlpha=h.state==='cool'?.55:1;ctx.drawImage(gargoyleArt,h.x-31,h.y-64,62,64);ctx.restore();}if(h.kind==='chandelier'&&h.state!=='attack'){ctx.drawImage(chandelierArt,h.x-27,h.y-199,54,55);}if(h.state!=='warning'&&h.state!=='attack')continue;ctx.save();if(h.state==='warning'){ctx.globalAlpha=.55+.35*Math.sin(time*17);ctx.strokeStyle='#e3ab72';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(h.x,h.y-2,26,5,0,0,Math.PI*2);ctx.stroke();}else{const a=hazardPosition(h);if(h.kind==='chandelier'){ctx.drawImage(chandelierArt,a.x-27,a.y-32,54,55);}else if(h.kind==='gargoyle'){ctx.drawImage(gargoyleArt,a.x-34,a.y-35,68,65);}else if(h.kind==='fall'){ctx.translate(a.x,a.y);ctx.rotate(.45);texture(-24,-8,48,16,150,550,113,37);}else if(h.kind==='swoop'){const f=enemyFrames.bat[Number(Math.sin(time*16)>0)];ctx.drawImage(enemyArt,...f.source,a.x-38,a.y-19,76,38);}else{ctx.translate(a.x,a.y);ctx.shadowColor='#9ca8dd';ctx.shadowBlur=7;ctx.drawImage(skullArt,-20,-21,40,40);}}ctx.restore();}
   texture(wall.x,wall.top,wall.end-wall.x,wall.bottom-wall.top,220,623,36,105);
   ctx.save();
   ctx.globalAlpha=.55+Math.sin(time*5)*.18;
@@ -1276,7 +1286,7 @@ musicButton.addEventListener('click', () => {
   musicButton.setAttribute('aria-label', muted ? 'Sound off' : 'Sound on');
   musicButton.setAttribute('aria-pressed', String(muted));
 });
-Promise.all([skullArt.decode(),pangBG.decode(),pangGhost.decode(),art.decode(), routeArt.decode(), newWorldArt.decode(), chapterThreeArt.decode(), chapterFourArt.decode(), enemyArt.decode(), invasionBG.decode(),invasionGhost.decode(),...Object.values(hudArt).map(img=>img.decode())]).then(()=>{
+Promise.all([gargoyleArt.decode(),chandelierArt.decode(),skullArt.decode(),pangBG.decode(),pangGhost.decode(),art.decode(), routeArt.decode(), newWorldArt.decode(), chapterThreeArt.decode(), chapterFourArt.decode(), enemyArt.decode(), invasionBG.decode(),invasionGhost.decode(),...Object.values(hudArt).map(img=>img.decode())]).then(()=>{
   prepareArt();
   start.disabled=false;
   music.play(4);
