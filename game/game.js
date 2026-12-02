@@ -1,4 +1,5 @@
 'use strict';
+const skullArt=new Image();skullArt.src='./assets/spectral-skull.png';
 const pangBG=new Image();pangBG.src='./assets/pang-bg.png';
 const pangGhost=new Image();pangGhost.src='./assets/pang-ghost.png';
 const canvas = document.querySelector('canvas');
@@ -132,14 +133,37 @@ levels[2].platforms[7].x=1980;
 levels[2].platforms[7].end=2100;
 levels[2].mail[2].x=2020;
 const bridgeSpec={x:1829,end:1891,y:444,type:'roof',moving:true};
+// Chapter II: progressively wider crossings and bounded spectral pursuers.
+levels[3].platforms[2].end=950;
+levels[3].platforms[3].x=1125;
+levels[4].enemies[3]=['skull',1930,288,72];
+levels[5].platforms[3].end=1120;
+levels[5].platforms[4].x=1280;
+levels[5].enemies[2]=['skull',1048,211,68];
+levels[5].enemies[4]=['skull',2036,700,78];
+const chapterBridges={2:bridgeSpec,3:{x:1005,end:1075,y:378,type:'roof',moving:true,amplitude:24},5:{x:1165,end:1230,y:289,type:'roof',moving:true,amplitude:24}};
+// Chapter III: local, telegraphed environmental challenges.
+levels[6].enemies[2]=['skull',900,292,48];
+levels[7].enemies[3]=['skull',1600,294,55];
+const chapterHazards={6:[{kind:'rise',x:1450,y:752}],7:[{kind:'fall',x:1430,y:340},{kind:'fall',x:2460,y:415}],8:[{kind:'swoop',x:1400,y:335},{kind:'swoop',x:3010,y:516}]};
+let hazards=[], fragile=null;
+function updateChapterHazards(dt){
+ if(fragile){if(fragile.down>0){fragile.down=Math.max(0,fragile.down-dt);if(!fragile.down)fragile.load=0;}else if(player.grounded&&player.y===fragile.y&&player.x>fragile.x-11&&player.x<fragile.end+11){fragile.load+=dt;if(fragile.load>=.85){fragile.down=2.1;player.grounded=false;}}else fragile.load=0;}
+ for(const h of hazards){
+  if(h.state==='idle'){if(Math.abs(player.x-h.x)<115&&Math.abs(player.y-h.y)<105){h.state='warning';h.t=.85;}}else{h.t-=dt;if(h.t<=0){if(h.state==='warning'){h.state='attack';h.t=.65;}else if(h.state==='attack'){h.state='cool';h.t=2.2;}else h.state='idle';}}
+  if(h.state==='attack'&&phase<=0){const a=hazardPosition(h);if(Math.abs(player.x-a.x)<24&&player.y>a.y-18&&player.y-49<a.y+16)damage(false,a.x);if(mode!=='running')return;}
+ }
+}
+function hazardPosition(h){const f=Math.max(0,Math.min(1,1-h.t/.65));return {x:h.kind==='swoop'?h.x-100+200*f:h.x,y:h.kind==='fall'?h.y-150+150*f:h.kind==='swoop'?h.y-105+78*Math.sin(f*Math.PI):h.y-16};}
 let bridge=null, bridgeClock=0;
-function routePlatforms(){return bridge ? [...level.platforms,bridge] : level.platforms;}
+function routePlatforms(){const base=bridge?[...level.platforms,bridge]:level.platforms;return fragile&&fragile.down<=0?[...base,fragile]:base;}
 function updateBridge(dt){
   if(!bridge)return;
   bridgeClock+=dt;
-  const old=bridge.x, x=bridgeSpec.x+25*Math.sin(bridgeClock*1.35);
-  bridge.x=x;bridge.end=x+62;
-  if(player.grounded&&player.y===bridge.y&&player.x+11>old&&player.x-11<old+62){player.x+=x-old;}
+  const spec=chapterBridges[levelIndex], width=spec.end-spec.x;
+  const old=bridge.x, x=spec.x+(spec.amplitude??25)*Math.sin(bridgeClock*1.35);
+  bridge.x=x;bridge.end=x+width;
+  if(player.grounded&&player.y===bridge.y&&player.x+11>old&&player.x-11<old+width){player.x+=x-old;}
 }
 let ammo = 0, orbTaken = false, bolts = [], shotDelay = 0;
 let levelIndex = 0, level = levels[0], enemies = [];
@@ -220,7 +244,8 @@ function startRun(index = 0, carriedScore = 0) {
   mazeControls(false);
   levelIndex = index;
   level = levels[index];
-  bridgeClock=0; bridge=index===2?{...bridgeSpec}:null;
+  hazards=(chapterHazards[index]||[]).map(h=>({...h,state:'idle',t:0}));fragile=index===6?{x:1030,end:1060,y:380,type:'roof',load:0,down:0}:null;
+  bridgeClock=0; bridge=chapterBridges[index]?{...chapterBridges[index]}:null;
   score = entryScore = carriedScore;
   health = 3;
   orbTaken = false;
@@ -345,7 +370,7 @@ function updateHound(enemy, dt) {
 }
 
 function enemyX(enemy) {
-  if (enemy.type === 'hound') return enemy.position;
+  if (enemy.type === 'hound'||enemy.type === 'skull') return enemy.position;
   const patrol = Math.sin(time * (enemy.type === 'bat' ? 1.8 : 2.4) * level.patrolSpeed + enemy.i) * enemy.range;
   const distance = player.x - enemy.x;
   const following = enemy.type === 'wisp' && Math.abs(player.y - enemy.y) < 95 && Math.abs(distance) < 145;
@@ -392,6 +417,7 @@ function tick(dt) {
   const p = player;
   const { wall, mail } = level;
   updateBridge(dt);
+  updateChapterHazards(dt);if(mode!=='running')return;
   const platforms=routePlatforms();
   time += dt;
   for (const enemy of enemies) {
@@ -406,6 +432,11 @@ function tick(dt) {
       }
     } else if (enemy.type === 'hound') {
       updateHound(enemy, dt);
+    } else if(enemy.type==='skull'){
+      const near=Math.abs(player.x-enemy.x)<210&&Math.abs(player.y-32-enemy.y)<115;
+      const target=near?Math.max(enemy.x-enemy.range,Math.min(enemy.x+enemy.range,player.x)):enemy.x+Math.sin(time*1.1+enemy.i)*enemy.range*.65;
+      const speed=levelIndex===5?92:72;
+      enemy.position+=Math.max(-speed*dt,Math.min(speed*dt,target-enemy.position));
     }
   }
   jumpBuffer -= dt;
@@ -419,7 +450,7 @@ function tick(dt) {
     seenHints.add('bat');
     batHintUntil = time + 4;
   }
-  if(bridge&&p.x>1530&&p.x<1740)hintOnce('movingBridge','Ride the moving platform.');
+  if(bridge&&p.x>chapterBridges[levelIndex].x-300&&p.x<chapterBridges[levelIndex].x-70)hintOnce('movingBridge','Ride the moving platform.');
   updateBolts(dt);
   const keyboard = Number(held.has('right')) - Number(held.has('left'));
   const direction = keyboard || stick?.direction || thumb?.direction || 0;
@@ -446,7 +477,7 @@ function tick(dt) {
     if (stomped) {
       p.y = stomped.y;
       p.vy = -642;
-      defeatEnemy(stomped, stomped.type === 'bat' ? 'Bat bounce' : stomped.type === 'hound' ? 'Hound stomp' : 'Wisp stomp');
+      defeatEnemy(stomped, stomped.type === 'bat' ? 'Bat bounce' : stomped.type === 'hound' ? 'Hound stomp' : stomped.type==='skull'?'Skull stomp':'Wisp stomp');
     } else {
       const landing = platforms.find(s => p.x + 11 > s.x && p.x - 11 < s.end && oldY <= s.y && p.y >= s.y);
       if (landing) {
@@ -548,6 +579,11 @@ const enemyFrames = {
 
 function drawEnemy(enemy) {
   const x = enemyX(enemy);
+  if(enemy.type==='skull'){
+    ctx.save();ctx.translate(x,enemy.y+9+Math.sin(time*4+enemy.i)*2.5);
+    ctx.shadowColor='#79b8ec';ctx.shadowBlur=7;
+    ctx.drawImage(skullArt,-25,-26,50,50);ctx.restore();return;
+  }
   const hound = enemy.type === 'hound';
   const warning = enemy.state === 'warning';
   const flying = enemy.type === 'bat';
@@ -1020,6 +1056,8 @@ function draw() {
       ctx.restore();
     }
   }
+  if(fragile&&fragile.down<=0){ctx.save();ctx.strokeStyle='#31243a';ctx.lineWidth=2;for(let x=fragile.x+8;x<fragile.end;x+=12){ctx.beginPath();ctx.moveTo(x,fragile.y);ctx.lineTo(x-3,fragile.y+9);ctx.lineTo(x+4,fragile.y+20);ctx.stroke();}ctx.restore();}
+  for(const h of hazards){if(h.state!=='warning'&&h.state!=='attack')continue;ctx.save();if(h.state==='warning'){ctx.globalAlpha=.55+.35*Math.sin(time*17);ctx.strokeStyle='#e3ab72';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(h.x,h.y-2,26,5,0,0,Math.PI*2);ctx.stroke();}else{const a=hazardPosition(h);if(h.kind==='fall'){ctx.translate(a.x,a.y);ctx.rotate(.45);texture(-24,-8,48,16,150,550,113,37);}else if(h.kind==='swoop'){const f=enemyFrames.bat[Number(Math.sin(time*16)>0)];ctx.drawImage(enemyArt,...f.source,a.x-38,a.y-19,76,38);}else{ctx.translate(a.x,a.y);ctx.shadowColor='#9ca8dd';ctx.shadowBlur=7;ctx.drawImage(skullArt,-20,-21,40,40);}}ctx.restore();}
   texture(wall.x,wall.top,wall.end-wall.x,wall.bottom-wall.top,220,623,36,105);
   ctx.save();
   ctx.globalAlpha=.55+Math.sin(time*5)*.18;
@@ -1238,7 +1276,7 @@ musicButton.addEventListener('click', () => {
   musicButton.setAttribute('aria-label', muted ? 'Sound off' : 'Sound on');
   musicButton.setAttribute('aria-pressed', String(muted));
 });
-Promise.all([pangBG.decode(),pangGhost.decode(),art.decode(), routeArt.decode(), newWorldArt.decode(), chapterThreeArt.decode(), chapterFourArt.decode(), enemyArt.decode(), invasionBG.decode(),invasionGhost.decode(),...Object.values(hudArt).map(img=>img.decode())]).then(()=>{
+Promise.all([skullArt.decode(),pangBG.decode(),pangGhost.decode(),art.decode(), routeArt.decode(), newWorldArt.decode(), chapterThreeArt.decode(), chapterFourArt.decode(), enemyArt.decode(), invasionBG.decode(),invasionGhost.decode(),...Object.values(hudArt).map(img=>img.decode())]).then(()=>{
   prepareArt();
   start.disabled=false;
   music.play(4);
