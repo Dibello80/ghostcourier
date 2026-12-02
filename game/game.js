@@ -124,6 +124,23 @@ const levels = [{"name":"Lantern Lane","orb":{"x":806,"y":450},"patrolSpeed":0.8
   platforms: level.platforms.map(([x,end,y,type]) => ({x,end,y,type})),
   mail: level.mail.map(([x,y]) => ({x,y})),
 }));
+// Chapter I: introduce a forgiving moving bridge only on Hollow Crossing.
+levels[1].enemies.push(['bat',790,276,42]);
+levels[1].enemies[0]=['wisp',620,355,24];
+levels[2].platforms[6].end=1740;
+levels[2].platforms[7].x=1980;
+levels[2].platforms[7].end=2100;
+levels[2].mail[2].x=2020;
+const bridgeSpec={x:1829,end:1891,y:444,type:'roof',moving:true};
+let bridge=null, bridgeClock=0;
+function routePlatforms(){return bridge ? [...level.platforms,bridge] : level.platforms;}
+function updateBridge(dt){
+  if(!bridge)return;
+  bridgeClock+=dt;
+  const old=bridge.x, x=bridgeSpec.x+25*Math.sin(bridgeClock*1.35);
+  bridge.x=x;bridge.end=x+62;
+  if(player.grounded&&player.y===bridge.y&&player.x+11>old&&player.x-11<old+62){player.x+=x-old;}
+}
 let ammo = 0, orbTaken = false, bolts = [], shotDelay = 0;
 let levelIndex = 0, level = levels[0], enemies = [];
 let health = 3, score = 0, entryScore = 0, invulnerable = 0, hitStun = 0;
@@ -203,6 +220,7 @@ function startRun(index = 0, carriedScore = 0) {
   mazeControls(false);
   levelIndex = index;
   level = levels[index];
+  bridgeClock=0; bridge=index===2?{...bridgeSpec}:null;
   score = entryScore = carriedScore;
   health = 3;
   orbTaken = false;
@@ -372,7 +390,9 @@ function damage(pit, enemy) {
 
 function tick(dt) {
   const p = player;
-  const { wall, platforms, mail } = level;
+  const { wall, mail } = level;
+  updateBridge(dt);
+  const platforms=routePlatforms();
   time += dt;
   for (const enemy of enemies) {
     if (enemy.defeated) {
@@ -399,6 +419,7 @@ function tick(dt) {
     seenHints.add('bat');
     batHintUntil = time + 4;
   }
+  if(bridge&&p.x>1530&&p.x<1740)hintOnce('movingBridge','Ride the moving platform.');
   updateBolts(dt);
   const keyboard = Number(held.has('right')) - Number(held.has('left'));
   const direction = keyboard || stick?.direction || thumb?.direction || 0;
@@ -962,7 +983,8 @@ function draw() {
     return;
   }
   // Use the selected painting as scenery. The original stone and shingle textures form the playable surfaces.
-  const { wall, platforms, mail } = level;
+  const { wall, mail } = level;
+  const platforms=routePlatforms();
   ctx.save();
   ctx.translate(0, 760 * (1 - zoom));
   ctx.scale(zoom, zoom);
@@ -989,6 +1011,14 @@ function draw() {
     else texture(s.x,s.y,s.end-s.x,s.type==='street'?37:25,150,550,113,37);
     ctx.fillStyle=s.type==='roof'?'#a88fad':'#d7b39a';
     ctx.fillRect(s.x,s.y,s.end-s.x,2);
+    if(s.moving){
+      ctx.save();ctx.shadowColor='#9bb9ff';ctx.shadowBlur=8;
+      ctx.strokeStyle='#b3b5d4';ctx.lineWidth=1.5;
+      ctx.strokeRect(s.x+2,s.y+2,s.end-s.x-4,27);
+      ctx.fillStyle='#c2d6ff';
+      for(const x of [s.x+7,s.end-7]){ctx.beginPath();ctx.arc(x,s.y+15,2.5,0,Math.PI*2);ctx.fill();}
+      ctx.restore();
+    }
   }
   texture(wall.x,wall.top,wall.end-wall.x,wall.bottom-wall.top,220,623,36,105);
   ctx.save();
