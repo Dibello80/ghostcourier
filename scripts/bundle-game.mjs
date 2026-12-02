@@ -2,13 +2,14 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
 const read = (name, encoding) => readFile(new URL('game/' + name, root), encoding);
-const [index, css, music, gameplay, original, routes, enemies, worlds, mazeBanner, mazeStone, wallBanner] = await Promise.all([
+const [index, css, music, gameplay, original, routes, enemies, worlds, chapterThreeWorlds, mazeBanner, mazeStone, wallBanner] = await Promise.all([
   read('index.html', 'utf8'), read('styles.css', 'utf8'), read('music.js', 'utf8'),
-  read('game.js', 'utf8'), read('assets/original.png'), read('assets/routes.png'), read('assets/enemies.png'), read('assets/rooftop-worlds.png'), read('assets/maze-banner.png'), read('assets/maze-stone.png'), read('assets/wall-banner.png'),
+  read('game.js', 'utf8'), read('assets/original.png'), read('assets/routes.png'), read('assets/enemies.png'), read('assets/rooftop-worlds.png'), read('assets/chapter-three-worlds.png'), read('assets/maze-banner.png'), read('assets/maze-stone.png'), read('assets/wall-banner.png'),
 ]);
 
-const images = { original, routes, enemies, 'rooftop-worlds': worlds, 'maze-banner': mazeBanner, 'maze-stone': mazeStone, 'wall-banner': wallBanner };
-const inlineGame = gameplay.replace(/\.\/assets\/(original|routes|enemies|rooftop-worlds|maze-banner|maze-stone|wall-banner)\.png/g,
+const images = { original, routes, enemies, 'rooftop-worlds': worlds, 'chapter-three-worlds': chapterThreeWorlds, 'maze-banner': mazeBanner, 'maze-stone': mazeStone, 'wall-banner': wallBanner };
+for(const name of ['hud-heart','hud-envelope','hud-center','hud-side']) images[name]=await read('assets/'+name+'.png');
+const inlineGame = gameplay.replace(/\.\/assets\/(original|routes|enemies|rooftop-worlds|chapter-three-worlds|maze-banner|maze-stone|wall-banner|hud-heart|hud-envelope|hud-center|hud-side)\.png/g,
   (_, name) => 'data:image/png;base64,' + images[name].toString('base64'));
 
 const inlineScript = (html, name, script) => html.replace(

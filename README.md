@@ -44,3 +44,6 @@ Run `node scripts/test-maze.cjs` from the project root for the simulated gamepla
 After Route 6, the original spiral transports the courier to a brick-breaker dimension. Drag horizontally on the canvas (or use left/right arrows) to move the spectral paddle. Break 45 bricks, including four mail bricks and five two-hit enemy bricks. Recovering mail is automatic on breaking its brick. Recover all four letters to finish automatically; other bricks are optional and award points. a missed orb costs a heart, while remaining bricks and mail persist until all hearts are lost. Retry restores the stage-entry score. The return portal leads to the final dispatch result. The testing selector also provides direct access.
 
 Run `npm run bundle:game`, then `npx expo start --tunnel --clear`. Regression checks: `node scripts/test-maze.cjs` and `node scripts/test-wall.cjs`.
+
+### Chapter three
+Routes 7–9 are The Forgotten Cemetery, The Hollow Woods, and The Clocktower of Shadows. They reuse the existing world panels, with distinct color overlays and new platform layouts. The Cursed Wall return portal now continues to route 7, preserving score. Route 9 is the current campaign finale; the third special stage is not yet implemented. Run `node scripts/test-chapter-three.cjs` for route geometry and progression checks.
