@@ -49,6 +49,14 @@ export default function App() {
   const shimmer = useAudioPlayer(require('./generated/slip.wav'));
   const [slipping, setSlipping] = useState(false);
   const playPortal = useGameCue(require('./generated/portal.wav'), configured, muted);
+  const raceEngine=useAudioPlayer(require('./generated/race-engine.wav'));
+  const raceRival=useAudioPlayer(require('./generated/race-rival.wav'));
+  const raceBeep=useGameCue(require('./generated/race-beep.wav'),configured,muted);
+  const raceGo=useGameCue(require('./generated/race-go.wav'),configured,muted);
+  const [raceAudio,setRaceAudio]=useState(null);
+  const raceActive=!!raceAudio;
+  useEffect(()=>{if(!configured||!raceActive){raceEngine.pause();raceRival.pause();return;}raceEngine.loop=raceRival.loop=true;raceEngine.play();raceRival.play();return()=>{raceEngine.pause();raceRival.pause();};},[configured,raceActive,raceEngine,raceRival]);
+  useEffect(()=>{raceEngine.muted=raceRival.muted=muted;if(raceAudio){raceEngine.volume=.43;raceRival.volume=.25*raceAudio[1];raceEngine.shouldCorrectPitch=false;raceRival.shouldCorrectPitch=false;raceEngine.setPlaybackRate(Math.max(.65,raceAudio[0]));}},[raceAudio,muted,raceEngine,raceRival]);
   const lastRoute = useRef(null);
 
   useEffect(() => {
@@ -119,6 +127,9 @@ export default function App() {
   function onMessage(event) {
     let command;
     try { command = JSON.parse(event.nativeEvent.data); } catch { return; }
+    if(command?.type==='raceEngines')setRaceAudio(Array.isArray(command.value)?command.value:null);
+    if(command?.type==='raceBeep')raceBeep();
+    if(command?.type==='raceGo')raceGo();
     if (command?.type === 'delivery') playDelivery();
     if (command?.type === 'invasionHit') playInvasionHit();
     if (command?.type === 'hit') playHit();
@@ -130,7 +141,7 @@ export default function App() {
     if (command?.type === 'pop') playPop();
     if (command?.type === 'slip' && typeof command.value === 'boolean') setSlipping(command.value);
     if (command?.type === 'portal') playPortal();
-    if (command?.type === 'stop') setRoute(null);
+    if (command?.type === 'stop') {setRoute(null);setRaceAudio(null);}
     if (command?.type === 'route' && [0, 1, 2, 3, 4, 5, 6].includes(command.value)) setRoute(command.value);
     if (command?.type === 'mute' && typeof command.value === 'boolean') setMuted(command.value);
   }

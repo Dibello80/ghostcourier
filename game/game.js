@@ -1,3 +1,4 @@
+const raceArt={};for(const n of ["player","bat","bone","road"]){raceArt[n]=new Image();raceArt[n].src={player:"./assets/race-player.png",bat:"./assets/race-bat.png",bone:"./assets/race-bone.png",road:"./assets/race-road.png"}[n];}
 const chapterFiveArt=new Image();chapterFiveArt.src='./assets/chapter-five-worlds.png';
 const gargoyleArt=new Image();gargoyleArt.src='./assets/gargoyle.png';
 const chandelierArt=new Image();chandelierArt.src='./assets/chandelier.png';
@@ -270,6 +271,7 @@ function spawn(atCellar) {
 }
 
 function startRun(index = 0, carriedScore = 0) {
+  if(mode==='race'||mode==='raceDone')resetRaceControls();
   mazeControls(false);
   levelIndex = index;
   level = levels[index];
@@ -565,6 +567,7 @@ function tick(dt) {
       music.delivery();
       return;
     }
+    if(levelIndex===14){testing=false;startRace(score);music.delivery();return;}
     if(levelIndex===11){testing=false;startPang(score);music.delivery();return;}
     if(levelIndex === 8){testing=false;startInvasion(score);music.delivery();return;}
     if(levelIndex === 5){ testing=false; startWall(score); music.delivery(); return; }
@@ -939,7 +942,7 @@ function startInvasion(carried=0){
  mode='invasionIntro';portalTime=0;mazeControls(false);mazeIntroControls(true);panel.hidden=true;objective.hidden=true;gamepad.hidden=thumbZone.hidden=true;document.querySelector('#dispatch').hidden=true;music.stop();music.portal();status.value='Special level III: Phantom Invasion.';
 }
 function invasionAim(e){const r=canvas.getBoundingClientRect();invasion.target=Math.max(42,Math.min(534,(e.clientX-r.left)*576/r.width));}
-function invasionControls(on){canvas.closest('main').classList.toggle('invasion-mode',on);gamepad.hidden=!on;shootButton.hidden=!on;shootButton.setAttribute('aria-label','Shoot');}
+function invasionControls(on){document.getElementById("gas-control").hidden=!(on&&mode==='race');shootButton.style.setProperty('display','');canvas.closest('main').classList.toggle('invasion-mode',on);gamepad.hidden=!on;shootButton.hidden=!on;shootButton.setAttribute('aria-label','Shoot');}
 function invasionEnd(won){invasionControls(false);clearInput();music.stop();if(won){score+=500;mode='invasionReturn';portalTime=0;mazeIntroControls(true);music.delivery();music.portal();return;}mode='invasionDone';heading.textContent='Out of hearts';instructions.textContent='Retry Phantom Invasion with three hearts.';start.textContent='Retry special level';start.onclick=()=>startInvasion(invasion.entry);panel.hidden=false;}
 function tickInvasion(dt){const v=invasion;v.elapsed+=dt;v.invuln=Math.max(0,v.invuln-dt);if(v.ready>0){v.ready-=dt;return;}
  const direction=stick?.direction||Number(held.has('right'))-Number(held.has('left'));v.x=Math.max(42,Math.min(534,v.x+direction*290*dt));
@@ -1043,7 +1046,20 @@ function drawGargoyle(x,y,w,h,flap=0){
  for(const side of [-1,1]){const left=side<0?0:.70,right=side<0?.30:1;const hinge=side<0?.30:.70;ctx.save();ctx.translate(w*hinge,h*.42);ctx.rotate(side*f*.16);ctx.scale(1-.12*Math.abs(f),1+.12*f);ctx.translate(-w*hinge,-h*.42);ctx.beginPath();ctx.rect(w*left,0,w*(right-left),h);ctx.clip();ctx.drawImage(gargoyleArt,0,0,w,h);ctx.restore();}
  ctx.save();ctx.beginPath();ctx.rect(w*.30,0,w*.40,h);ctx.clip();ctx.drawImage(gargoyleArt,0,0,w,h);ctx.restore();ctx.restore();
 }
+let race;
+function resetRaceControls(){if(race)race.gasPointer=null;music.raceEngines(null);invasionControls(false);clearInput();}
+function startRace(carried=0){resetRaceControls();mazeControls(false);clearInput();score=carried;race={entry:carried,x:0,d:0,t:0,mail:0,ready:3,light:3,items:[],hp:3,slow:0,sound:0,speed:0,gasPointer:null};for(let i=0;i<72;i++){race.items.push({z:160+i*85,x:[-.55,.45,0,.65,-.35,.1][(Math.floor(i/3)+i%3*2)%6],kind:i%3===0?'mail':i%3===1?'rival':'pumpkin',taken:false});}health=3;mode='race';panel.hidden=true;document.querySelector('#dispatch').hidden=true;objective.hidden=true;thumbZone.hidden=true;invasionControls(true);document.querySelector('#route-menu').hidden=false;shootButton.hidden=true;shootButton.style.setProperty('display','none');music.play(6);music.raceEngines([.65,.18]);music.raceBeep();}
+function endRace(won){resetRaceControls();if(won){score+=500;showResult('Special delivery complete!','Ten letters recovered · Score '+score.toLocaleString(),'Back to dispatch',openDispatch);music.delivery();}else showResult('Delivery missed',race.hp?'Time expired. Try again!':'Out of hearts. Try again!','Retry race',()=>startRace(race.entry));mode='raceDone';}
+function tickRace(dt){const r=race;if(r.ready>0){r.ready=Math.max(0,r.ready-dt);const light=Math.ceil(r.ready);if(light!==r.light){r.light=light;if(light)music.raceBeep();else music.raceGo();}return;}r.t+=dt;r.slow=Math.max(0,r.slow-dt);const gas=r.gasPointer!==null||held.has("gas");const target=gas?(r.slow>0?65:145):0;r.speed=target>r.speed?Math.min(target,r.speed+85*dt):Math.max(target,r.speed-70*dt);const speed=r.speed;r.d+=dt*speed;r.x=Math.max(-.88,Math.min(.88,r.x+(stick?.direction||Number(held.has('right'))-Number(held.has('left')))*dt*1.5));let rival=0;for(const o of r.items){if(o.taken)continue;if(o.kind==='rival'){o.z+=dt*(34+8*Math.sin(o.z*.01));o.x=Math.max(-.78,Math.min(.78,o.x+Math.sin(r.t*1.4+o.z*.02)*dt*.18));const gap=Math.abs(o.z-r.d);if(gap<180)rival=Math.max(rival,1-gap/180);}if(o.z<r.d-14){o.taken=true;continue;}if(Math.abs(o.z-r.d)>12||Math.abs(o.x-r.x)>.23)continue;o.taken=true;if(o.kind==='mail'){r.mail++;score+=100;music.pickup();if(r.mail>=10){endRace(true);return;}}else if(!r.slow){music.hit();r.hp--;health=r.hp;r.slow=1.3;if(!r.hp){endRace(false);return;}}}r.sound+=dt;if(r.sound>=.2){r.sound=0;music.raceEngines([.65+speed/145*1.05,rival]);}if(r.t>=60)endRace(false);}
+function racePoly(points,color){ctx.fillStyle=color;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();}
+function raceKart(x,y,s,kind){ctx.save();ctx.translate(x,y);ctx.scale(s,s);const steer=kind==='player'?(stick?.direction||Number(held.has('right'))-Number(held.has('left'))):Math.sin(race.t*2+x)*.25;ctx.rotate(steer*.075);ctx.fillStyle='#100c2099';ctx.beginPath();ctx.ellipse(0,1,55,12,0,0,7);ctx.fill();const img=raceArt[kind==='player'?'player':(x<288?'bat':'bone')];const w=122;const h=w*img.naturalHeight/img.naturalWidth;ctx.translate(0,Math.sin(race.d*.21)*1.2);ctx.drawImage(img,-w/2,-h,w,h);if(race.ready<=0){for(const side of [-1,1]){const wx=side*w*.39;ctx.save();ctx.beginPath();ctx.rect(wx-w*.085,-h*.24,w*.17,h*.20);ctx.clip();for(let i=0;i<4;i++){const yy=-h*.24+((race.d*1.5+i*h*.06)%(h*.24));ctx.fillStyle='#77728c66';ctx.fillRect(wx-w*.075,yy,w*.15,2); }ctx.restore();}if(kind==='player'){for(let j=0;j<7;j++){ctx.globalAlpha=(1-j/7)*.6;ctx.fillStyle=j%2?'#b784ff':'#65caff';for(const side of [-1,1])ctx.fillRect(side*17+Math.sin(race.d*.12+j)*5,2+j*5,4+j*2,4+j);}ctx.globalAlpha=1;}}ctx.restore();}
+function drawRace(){const r=race;const H=285,B=785;const curve=z=>230*Math.sin(z*.003)+100*Math.sin(z*.007);const center=p=>288+(curve(r.d+95*(1/p-1))-curve(r.d))*p-r.x*160*p;const half=p=>12+320*p;const y=p=>H+(B-H)*p;const proj=z=>95/(95+z);
+ctx.fillStyle='#171348';ctx.fillRect(0,0,576,892);ctx.imageSmoothingEnabled=false;const atlas=raceArt.road;const shift=Math.sin(r.d*.002)*60;ctx.drawImage(atlas,0,0,512,256,-70+shift,70,716,230);ctx.fillStyle='#201c50';ctx.fillRect(0,0,576,70);
+for(let i=0;i<125;i++){let a=.018+i*.007856,b=a+.007856;const z=95*(1/a-1)+r.d;let stripe=Math.floor(z/16)%2;ctx.fillStyle=stripe?'#35504a':'#3e5c4e';ctx.fillRect(0,y(a),576,y(b)-y(a)+1);for(const k of [1.10,1])racePoly([[center(a)-half(a)*k,y(a)],[center(a)+half(a)*k,y(a)],[center(b)+half(b)*k,y(b)],[center(b)-half(b)*k,y(b)]],k>1?(stripe?'#e9d4dc':'#a62f58'):(stripe?'#595579':'#514d70'));for(let j=-5;j<5;j++){const off=(j+.5*(stripe))*0.2;const col=(j+Math.floor(z/16))%3===0?'#68608055':'#49446255';racePoly([[center(a)+half(a)*off,y(a)],[center(a)+half(a)*(off+.10),y(a)],[center(b)+half(b)*(off+.10),y(b)],[center(b)+half(b)*off,y(b)]],col);}if(Math.floor(z/24)%2===0)for(const lane of [-.34,.34])racePoly([[center(a)+half(a)*lane-2*a,y(a)],[center(a)+half(a)*lane+2*a,y(a)],[center(b)+half(b)*lane+3*b,y(b)],[center(b)+half(b)*lane-3*b,y(b)]],'#bbb0d2');}
+const objects=[];for(let j=Math.floor(r.d/42)+1;j<Math.floor(r.d/42)+22;j++)for(const side of [-1,1])objects.push({z:j*42-r.d,x:side*(1.25+(j%3)*.19),kind:(j%4===0?'tree':j%3===0?'lamp':'grave'),j});for(const o of r.items)if(!o.taken&&o.z>r.d&&o.z-r.d<900)objects.push({...o,z:o.z-r.d});objects.sort((a,b)=>b.z-a.z);for(const o of objects){const p=proj(o.z),x=center(p)+half(p)*o.x,yy=y(p);ctx.save();ctx.translate(x,yy);ctx.scale(p,p);if(o.kind==='tree'){ctx.drawImage(atlas,512,0,150,205,-75,-205,150,205);}else if(o.kind==='lamp'){ctx.drawImage(atlas,680,0,85,210,-30,-150,60,150);}else if(o.kind==='grave'){ctx.drawImage(atlas,780,0,100,125,-25,-62,50,62);}else if(o.kind==='mail'){ctx.drawImage(hudArt.envelope,-28,-52+Math.sin(r.d*.05+o.z)*4,56,42);}else if(o.kind==='pumpkin'){ctx.fillStyle='#df8c41';ctx.fillRect(-16,-24,32,23);ctx.fillStyle='#78623d';ctx.fillRect(-3,-30,6,7);}ctx.restore();if(o.kind==='rival')raceKart(x,yy,p*.95,'rival');}raceKart(288+r.x*125,765,1.0,'player');ctx.drawImage(hudArt.side,58,14,180,68);ctx.drawImage(hudArt.side,355,14,164,68);ctx.drawImage(hudArt.center,174,3,228,90);for(let i=0;i<3;i++){ctx.globalAlpha=i<health?1:.23;ctx.drawImage(hudArt.heart,87+i*25,29,23,24);}ctx.globalAlpha=1;ctx.drawImage(hudArt.envelope,410,29,27,24);fitWrite('SCORE '+score,123,61,12,101,9,'#fff9eb');fitWrite('SPECIAL LEVEL V',288,38,17,180,12,'#fff9eb');fitWrite('Dead Fast Delivery',288,62,17,188,10,'#fff9eb');fitWrite(r.mail+' / 10',469,48,20,67,12,'#fff9eb');ctx.drawImage(hudArt.side,223,88,130,43);fitWrite((r.t<1?'01:00':'00:'+String(Math.min(59,Math.max(0,60-Math.floor(r.t)))).padStart(2,'0')),288,114,22,100,14,'#fff9eb');ctx.drawImage(hudArt.side,18,96,156,54);fitWrite(Math.round(r.speed*.72)+' km/h',96,116,19,132,12,'#fff9eb');fitWrite((r.d*.0002).toFixed(2)+' km',96,137,13,132,10,'#e3d2ff');fitWrite('STEER  •  HOLD GAS  •  COLLECT 10 LETTERS',288,875,15,340,11,'#fff9eb');if(r.ready>0||r.t<.7){ctx.fillStyle='#181321';ctx.fillRect(209,165,158,62);for(let i=0;i<3;i++){ctx.fillStyle=r.ready===0?'#53df80':i<4-r.light?'#e7494e':'#48313a';ctx.beginPath();ctx.arc(239+i*49,196,17,0,Math.PI*2);ctx.fill();}fitWrite(r.ready>0?String(r.light):'GO!',288,255,30,120,20,'#fff9eb');}}
+
 function draw() {
+ if(mode==='race'||mode==='raceDone'){drawRace();return;}
  if(mode==='pang'||mode==='pangDone'){drawPang();return;}
  if(mode==='pangIntro'||mode==='pangReturn'){drawMazeIntro();return;}
  if(mode==='invasionIntro'||mode==='invasionReturn'){drawMazeIntro();return;}
@@ -1151,6 +1167,7 @@ function animate(now) {
   else if(mode==='wall') tickWall(dt);
   else if(mode==='invasion')tickInvasion(dt);
   else if(mode==='pang')tickPang(dt);
+ else if(mode==='race')tickRace(dt);
   else if(mode==='pangIntro'){portalTime+=dt;if(portalTime>=5.2){mode='pang';mazeIntroControls(false);invasionControls(true);music.play(6);}}
   else if(mode==='pangReturn'){portalTime+=dt;if(portalTime>=4.2){testing=false;startRun(12,score);}}
   else if(mode==='invasionIntro'){portalTime+=dt;if(portalTime>=5.2){mode='invasion';mazeIntroControls(false);invasionControls(true);music.play(6);}}
@@ -1175,8 +1192,10 @@ routes.add(new Option('Special stage · The Phantom Maze (Testing)', 'maze'));
 routes.add(new Option('Special stage · The Cursed Wall (Testing)', 'wall'));
 routes.add(new Option('Special stage · Phantom Invasion (Testing)','invasion'));
 routes.add(new Option('Special stage · The Haunted Bubbles (Testing)','pang'));
+routes.add(new Option('Special stage · Dead Fast Delivery (Testing)','race'));
 let testing = false;
 function openDispatch() {
+  if(mode==='race'||mode==='raceDone')resetRaceControls();
   mode = 'title';
   mazeControls(false);
   setPhase(0); music.play(4); clearInput();
@@ -1187,7 +1206,7 @@ function openDispatch() {
   start.textContent = 'Start delivery path';
   start.onclick = () => { testing = false; startRun(0); };
 }
-document.querySelector('#test-world').onclick = () => { testing = true; if(routes.value==='maze')startMaze();else if(routes.value==='wall')startWall();else if(routes.value==='invasion')startInvasion();else if(routes.value==='pang')startPang();else startRun(Number(routes.value)); };
+document.querySelector('#test-world').onclick = () => { testing = true; if(routes.value==='maze')startMaze();else if(routes.value==='wall')startWall();else if(routes.value==='invasion')startInvasion();else if(routes.value==='pang')startPang();else if(routes.value==='race')startRace();else startRun(Number(routes.value)); };
 document.querySelector('#route-menu').onclick = openDispatch;
 start.onclick = () => { testing = false; startRun(0); };
 // The point where the thumb lands is neutral. Horizontal steering stays
@@ -1235,6 +1254,7 @@ function resetStick() {
 }
 
 function clearInput() {
+  if(mode==='race'&&race)race.gasPointer=null;
   held.clear();
   thumb = null;
   resetStick();
@@ -1255,7 +1275,7 @@ function steer(event) {
 }
 
 joystick.addEventListener('pointerdown', event => {
-  if ((mode !== 'running' && mode !== 'maze' && mode !== 'invasion' && mode !== 'pang') || event.button !== 0) return;
+  if ((mode !== 'running' && mode !== 'maze' && mode !== 'invasion' && mode !== 'pang' && mode !== 'race') || event.button !== 0) return;
   event.preventDefault();
   resetStick();
   thumb = null;
@@ -1278,10 +1298,14 @@ for (const [id, action] of [['jump-control', requestJump], ['slip-control', useP
   button.addEventListener('click', event => { if (event.detail === 0) action(); });
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); });
-const keys={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'jump',' ':'jump',x:'phase',z:'shoot'};
+const gasButton=document.getElementById('gas-control');
+gasButton.addEventListener('pointerdown',e=>{if(mode!=='race'||e.button!==0)return;e.preventDefault();race.gasPointer=e.pointerId;gasButton.setPointerCapture(e.pointerId);});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])gasButton.addEventListener(type,e=>{if(mode==='race'&&race.gasPointer===e.pointerId)race.gasPointer=null;});
+const keys={w:'gas',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'jump',' ':'jump',x:'phase',z:'shoot'};
 const actionFor=event=>keys[event.key]??keys[event.key.toLowerCase()];
 window.addEventListener('keydown',event=>{
-  if(mode==='wall'||mode==='invasion'||mode==='pang'){if((mode==='invasion'||mode==='pang')&&[' ','z','Z'].includes(event.key)){event.preventDefault();if(!event.repeat)shoot();return;}const a=actionFor(event);if(a==='left'||a==='right'){event.preventDefault();held.add(a);}return;}
+  if(mode==='race'&&['ArrowUp',' ','w','W'].includes(event.key)){event.preventDefault();held.add('gas');return;}
+  if(mode==='wall'||mode==='invasion'||mode==='pang'||mode==='race'){if((mode==='invasion'||mode==='pang')&&[' ','z','Z'].includes(event.key)){event.preventDefault();if(!event.repeat)shoot();return;}const a=actionFor(event);if(a==='left'||a==='right'){event.preventDefault();held.add(a);}return;}
   if(mode==='maze'){const d={ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1]}[event.key]||null;if(d){event.preventDefault();mazeDirection(...d);}return;}
   const action=actionFor(event);
   if(mode!=='running'||!action)return;
@@ -1291,7 +1315,7 @@ window.addEventListener('keydown',event=>{
   else if(action==='shoot'){if(!event.repeat)shoot();}
   else held.add(action);
 });
-window.addEventListener('keyup',event=>held.delete(actionFor(event)));
+window.addEventListener('keyup',event=>{held.delete(actionFor(event));if(['ArrowUp',' ','w','W'].includes(event.key))held.delete('gas');});
 window.addEventListener('blur', clearInput);
 window.addEventListener('pageshow', clearInput);
 for (const type of ['pointerup','pointercancel']) {
@@ -1321,7 +1345,7 @@ musicButton.addEventListener('click', () => {
   musicButton.setAttribute('aria-label', muted ? 'Sound off' : 'Sound on');
   musicButton.setAttribute('aria-pressed', String(muted));
 });
-Promise.all([chapterFiveArt.decode(),gargoyleArt.decode(),chandelierArt.decode(),skullArt.decode(),pangBG.decode(),pangGhost.decode(),art.decode(), routeArt.decode(), newWorldArt.decode(), chapterThreeArt.decode(), chapterFourArt.decode(), enemyArt.decode(), invasionBG.decode(),invasionGhost.decode(),...Object.values(hudArt).map(img=>img.decode())]).then(()=>{
+Promise.all([...Object.values(raceArt).map(a=>a.decode()),chapterFiveArt.decode(),gargoyleArt.decode(),chandelierArt.decode(),skullArt.decode(),pangBG.decode(),pangGhost.decode(),art.decode(), routeArt.decode(), newWorldArt.decode(), chapterThreeArt.decode(), chapterFourArt.decode(), enemyArt.decode(), invasionBG.decode(),invasionGhost.decode(),...Object.values(hudArt).map(img=>img.decode())]).then(()=>{
   prepareArt();
   start.disabled=false;
   music.play(4);

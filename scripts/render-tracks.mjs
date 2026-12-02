@@ -2,7 +2,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 
 const source = await readFile(new URL('../game/music.js', import.meta.url), 'utf8');
-const { songs, deliveryNotes, hitNotes, pickupNotes, defeatNotes, orbNotes, shotNotes, slipLoop, portalSamples, popSamples, invasionHitSamples, mazeDefeatNotes } = runInNewContext(source.slice(0, source.indexOf('const music =')) + '\n({ songs, deliveryNotes, hitNotes, pickupNotes, defeatNotes, orbNotes, shotNotes, slipLoop, portalSamples, popSamples, invasionHitSamples, mazeDefeatNotes })');
+const { songs, deliveryNotes, hitNotes, pickupNotes, defeatNotes, orbNotes, shotNotes, slipLoop, portalSamples, popSamples, invasionHitSamples, mazeDefeatNotes, raceBeepNotes, raceGoNotes, engineSamples } = runInNewContext(source.slice(0, source.indexOf('const music =')) + '\n({ songs, deliveryNotes, hitNotes, pickupNotes, defeatNotes, orbNotes, shotNotes, slipLoop, portalSamples, popSamples, invasionHitSamples, mazeDefeatNotes, raceBeepNotes, raceGoNotes, engineSamples })');
 const folder = new URL('../generated/', import.meta.url);
 await mkdir(folder, { recursive: true });
 const rate = 22050;
@@ -61,3 +61,7 @@ for (let i = 0; i < shimmer.length; i++) {
   shimmer[i] = pulse * (slipLoop.gains[0] * Math.sin(phase * slipLoop.fundamental) + slipLoop.gains[1] * Math.sin(phase * slipLoop.overtone));
 }
 await writeWav('slip.wav', shimmer);
+
+for(const [name,notes] of [['race-beep.wav',raceBeepNotes],['race-go.wav',raceGoNotes]]){const b=new Float32Array(rate*.4);for(const n of notes)tone(b,...n);await writeWav(name,b);}
+await writeWav('race-engine.wav',engineSamples(rate));
+await writeWav('race-rival.wav',engineSamples(rate,true));

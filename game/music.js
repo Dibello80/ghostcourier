@@ -72,6 +72,9 @@ function invasionHitSamples(rate){
  for(let i=0;i<a.length;i++){const t=i/rate;seed=(Math.imul(seed,1664525)+1013904223)>>>0;const noise=seed/4294967296*2-1;phase+=2*Math.PI*(95+260*Math.exp(-t*14))/rate;const env=Math.min(1,t/.003)*Math.exp(-t*13);a[i]=env*(.42*Math.sign(Math.sin(phase))+.24*noise);}
  return a;
 }
+const raceBeepNotes=[[81,0,.16,.16,'sine']];
+const raceGoNotes=[[93,0,.28,.18,'triangle']];
+function engineSamples(rate,rival=false){const b=new Float32Array(rate);for(let i=0;i<rate;i++){const t=i/rate,f=rival?76:54,p=2*Math.PI*f*t; b[i]=.13*Math.sin(p)+.12*Math.sin(2*p)+.085*Math.sin(3*p)+.055*Math.sin(5*p)+.035*Math.sin(7*p)+.022*Math.sin(9*p)+.045*Math.sin(2*Math.PI*(rival?23:18)*t)*Math.sin(4*p);}return b;}
 const music = (() => {
   const native = window.ReactNativeWebView;
   const send = (type, value) => native.postMessage(JSON.stringify({ type, value }));
@@ -103,7 +106,10 @@ const music = (() => {
       step = (step + 1) % song.melody.length;
     }
   }
+  let raceLoops=[];
+  function raceEngines(values){if(native){send('raceEngines',values);return;}if(!values){for(const q of raceLoops){q.source.stop();q.gain.disconnect();}raceLoops=[];return;}if(!context)return;if(!raceLoops.length){for(let i=0;i<2;i++){const samples=engineSamples(context.sampleRate,!!i),buffer=context.createBuffer(1,samples.length,context.sampleRate);buffer.copyToChannel(samples,0);const source=context.createBufferSource(),gain=context.createGain();source.buffer=buffer;source.loop=true;gain.gain.value=0;source.connect(gain).connect(master);source.start();raceLoops.push({source,gain});}}raceLoops.forEach((q,i)=>{q.source.playbackRate.setTargetAtTime(i?1.05:Math.max(.65,values[0]),context.currentTime,.1);q.gain.gain.setTargetAtTime(i?values[1]*.25:.43,context.currentTime,.1);});}
   function stop() {
+    if(raceLoops.length)raceEngines(null);
     if (native) { send("stop"); return; }
     clearInterval(timer);
     if (!bus) return;
@@ -177,7 +183,7 @@ const music = (() => {
     source.connect(master);source.start();
   }
   return {
-    play, stop, toggle, slip, portal,
+    play, stop, toggle, slip, portal, raceEngines, raceBeep:()=>cue('raceBeep',raceBeepNotes),raceGo:()=>cue('raceGo',raceGoNotes),
     pop: () => {if(native){send('pop');return;}if(muted||!context||context.state!=='running')return;const samples=popSamples(context.sampleRate);const buffer=context.createBuffer(1,samples.length,context.sampleRate);buffer.copyToChannel(samples,0);const source=context.createBufferSource();source.buffer=buffer;source.connect(master);source.start();},
     delivery: () => cue('delivery', deliveryNotes),
     invasionHit: () => {if(native){send('invasionHit');return;}if(muted||!context||context.state!=='running')return;const samples=invasionHitSamples(context.sampleRate);const buffer=context.createBuffer(1,samples.length,context.sampleRate);buffer.copyToChannel(samples,0);const source=context.createBufferSource();source.buffer=buffer;source.connect(master);source.start();},
