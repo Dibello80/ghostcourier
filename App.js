@@ -53,6 +53,7 @@ export default function App() {
   const raceCrash=useGameCue(require("./generated/race-crash.wav"),configured,muted);
   const raceSkid=useGameCue(require("./generated/race-skid.wav"),configured,muted);
   const raceGo=useGameCue(require('./generated/race-go.wav'),configured,muted);
+  const bossTheme = useAudioPlayer(require("./generated/route-8.wav"));
   const jazz = useAudioPlayer(require("./generated/spooky-jazz.wav"));
   const lastRoute = useRef(null);
 
@@ -90,10 +91,10 @@ export default function App() {
 
   useEffect(() => {
     if (!configured) return;
-    [first, second, third, fourth, menuTheme, wallTheme, invasionTheme, jazz].forEach((player, index) => {
+    [first, second, third, fourth, menuTheme, wallTheme, invasionTheme, jazz, bossTheme].forEach((player, index) => {
       if (index === route) {
         player.loop = true;
-        player.volume = index === 7 ? .55 : index === 3 ? .55 : index === 6 ? .70 : 1;
+        player.volume = index === 8 ? .75 : index === 7 ? .55 : index === 3 ? .55 : index === 6 ? .70 : 1;
         player.muted = muted;
         if (lastRoute.current !== route || !player.playing) {
           player.seekTo(0).catch(() => {});
@@ -104,7 +105,7 @@ export default function App() {
       }
     });
     lastRoute.current = route;
-  }, [configured, first, second, third, fourth, menuTheme, wallTheme, invasionTheme, jazz, route, muted]);
+  }, [configured, first, second, third, fourth, menuTheme, wallTheme, invasionTheme, jazz, bossTheme, route, muted]);
 
   useEffect(() => { shimmer.muted = muted; }, [shimmer, muted]);
 
@@ -140,7 +141,7 @@ export default function App() {
     if (command?.type === 'slip' && typeof command.value === 'boolean') setSlipping(command.value);
     if (command?.type === 'portal') playPortal();
     if (command?.type === 'stop') {setRoute(null);}
-    if (command?.type === 'route' && [0, 1, 2, 3, 4, 5, 6, 7].includes(command.value)) setRoute(command.value);
+    if (command?.type === 'route' && [0, 1, 2, 3, 4, 5, 6, 7, 8].includes(command.value)) setRoute(command.value);
     if (command?.type === 'mute' && typeof command.value === 'boolean') setMuted(command.value);
   }
 

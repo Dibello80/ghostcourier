@@ -10,6 +10,8 @@ const songs = [
   { step: .26, voice: 'triangle', melody: [69,76,72,76,71,74,68,0,69,76,81,76,77,72,74,0,67,74,71,74,65,72,69,72,68,71,74,71,76,74,71,0], bass: [45,40,45,41,43,41,40,40], overtones: .34, beat: false },
   { step: .21, voice: 'triangle', melody: [69,72,76,72,68,71,74,71,65,69,72,69,67,71,74,76,69,76,81,76,72,76,79,76,70,74,77,74,68,71,76,0], bass: [45,40,41,43,45,48,46,40], overtones: .25, beat: true },
   { step: .18, voice: 'triangle', melody: [64,0,67,71,64,0,70,67,62,0,65,69,62,0,68,65,64,67,71,76,74,71,67,64,63,66,69,72,71,66,63,0], bass: [40,40,38,38,40,40,39,35], overtones: .19, beat: true },
+  { step:.205, voice:'triangle', melody:[50,0,50,57,53,0,52,49,50,57,62,65,64,61,57,0,46,53,58,62,60,58,55,53,45,52,57,61,64,61,57,0,62,69,65,62,64,61,57,0,58,65,70,69,67,65,62,0,55,62,67,70,69,67,65,62,57,64,69,73,76,73,69,0], bass:[38,38,38,33,34,34,33,33,38,38,34,34,31,31,33,33], overtones:.32, beat:true },
+
 ];
 
 const deliveryNotes = [
@@ -139,7 +141,7 @@ const music = (() => {
     stop();unlock();
     if(index===7){jazzAudio ||= new Audio("./spooky-jazz.wav");jazzAudio.loop=true;jazzAudio.volume=.55;jazzAudio.muted=muted;jazzAudio.play().catch(()=>{});return;}
     if(!context)return;
-    song = songs[index];
+    song = songs[index===8?7:index];
     bus = context.createGain();
     bus.connect(master);
     step = 0;
