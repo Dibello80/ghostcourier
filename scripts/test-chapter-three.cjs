@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm');
 const nop=()=>{};const els=new Map();const el=()=>({hidden:false,style:{setProperty:nop},classList:{toggle:nop,add:nop,remove:nop},addEventListener:nop,setAttribute:nop,focus:nop,add:nop,closest:()=>get('main'),getContext:()=>new Proxy({},{get:()=>nop}),querySelector:()=>el()});const get=k=>{if(!els.has(k))els.set(k,el());return els.get(k)};const ctx={document:{querySelector:get,createElement:el,getElementById:get,addEventListener:nop},window:{addEventListener:nop},Image:class{decode(){return new Promise(()=>{})}},Option:class{},performance:{now:()=>1000},requestAnimationFrame:nop,music:new Proxy({},{get:()=>nop}),console};vm.createContext(ctx);vm.runInContext(fs.readFileSync('game/game.js','utf8'),ctx);vm.runInContext(`
-if(levels.length!==16)throw Error('route count');
+if(levels.length!==17)throw Error('route count');
 for(let i=6;i<9;i++){
  startRun(i,1000);testing=false;
  if(level.required!==[8,10,12][i-6]||level.platforms[0].y!==489)throw Error('route setup');
