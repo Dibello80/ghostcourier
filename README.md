@@ -47,3 +47,7 @@ Run `npm run bundle:game`, then `npx expo start --tunnel --clear`. Regression ch
 
 ### Chapter three
 Routes 7–9 are The Forgotten Cemetery, The Hollow Woods, and The Clocktower of Shadows. They reuse the existing world panels, with distinct color overlays and new platform layouts. The Cursed Wall return portal now continues to route 7, preserving score. Route 9 is the current campaign finale; the third special stage is not yet implemented. Run `node scripts/test-chapter-three.cjs` for route geometry and progression checks.
+
+### Special Level V — Dead Fast Delivery
+
+The completed Level 15 guardian route leads to the racing introduction. Collect ten letters in 60 seconds against seven opponents. Oil causes skids, grass slows the kart, and tree collisions cost one heart. Retries preserve the score entering the special stage. The victory screen returns to Midnight Dispatch in this interim fifteen-level build; once Level 16 exists, campaign completion continues into it with the earned score. The testing selector also opens the racing stage directly.

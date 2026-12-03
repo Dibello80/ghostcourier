@@ -72,9 +72,12 @@ function invasionHitSamples(rate){
  for(let i=0;i<a.length;i++){const t=i/rate;seed=(Math.imul(seed,1664525)+1013904223)>>>0;const noise=seed/4294967296*2-1;phase+=2*Math.PI*(95+260*Math.exp(-t*14))/rate;const env=Math.min(1,t/.003)*Math.exp(-t*13);a[i]=env*(.42*Math.sign(Math.sin(phase))+.24*noise);}
  return a;
 }
-const raceBeepNotes=[[81,0,.16,.16,'sine']];
-const raceGoNotes=[[93,0,.28,.18,'triangle']];
-function engineSamples(rate,rival=false){const b=new Float32Array(rate);for(let i=0;i<rate;i++){const t=i/rate,f=rival?76:54,p=2*Math.PI*f*t; b[i]=.13*Math.sin(p)+.12*Math.sin(2*p)+.085*Math.sin(3*p)+.055*Math.sin(5*p)+.035*Math.sin(7*p)+.022*Math.sin(9*p)+.045*Math.sin(2*Math.PI*(rival?23:18)*t)*Math.sin(4*p);}return b;}
+const raceBeepNotes=[[76,0,.22,.48,'square'],[88,0,.17,.12,'triangle']];
+const raceGoNotes=[[88,0,.35,.46,'square'],[95,0,.30,.16,'triangle']];
+// Original synthesized two-stroke engine loops, integer harmonics for seamless playback.
+function engineSamples(rate,rival=false,style=0){const b=new Float32Array(rate);const f=rival?68:[78,49,105][style]||78;for(let i=0;i<rate;i++){const t=i/rate,p=2*Math.PI*f*t;let v=0;if(style===2&&!rival){v=.24*Math.sin(p)+.08*Math.sin(2*p)+.035*Math.sin(4*p);}else{const harmonics=style===1?12:18;for(let h=1;h<=harmonics;h++){v+=Math.sin(h*p-.22*h)/(h**.88)*Math.exp(-h/15);}v=Math.tanh(v*1.6)*.48;v*=.84+.16*Math.cos(2*Math.PI* (rival?17:23)*t);v+=.028*Math.sin(2*Math.PI* (f*7+3)*t)*Math.sin(p);}b[i]=Math.tanh(v*2)*(rival?.85:1);}return b;}
+function raceCrashSamples(rate){const b=new Float32Array(Math.round(rate*.19));let phase=0;for(let i=0;i<b.length;i++){const t=i/rate;phase+=2*Math.PI*(145-65*t/.19)/rate;const env=Math.min(1,t/.018)*Math.exp(-t*23)*Math.min(1,(.19-t)/.025);b[i]=env*(.27*Math.sin(phase)+.065*Math.sin(phase*2));}return b;}
+function raceSkidSamples(rate){const b=new Float32Array(Math.round(rate*.7));let seed=137,low=0;for(let i=0;i<b.length;i++){const t=i/rate;seed=(Math.imul(seed,1664525)+1013904223)>>>0;const n=seed/4294967296*2-1;low=.7*low+.3*n;b[i]=(.29*(n-low)+.23*Math.sin(2*Math.PI*(880*t-390*t*t)+2*Math.sin(t*80)))*Math.min(1,t*45)*Math.pow(1-t/.7,1.3);}return b;}
 const music = (() => {
   const native = window.ReactNativeWebView;
   const send = (type, value) => native.postMessage(JSON.stringify({ type, value }));
@@ -106,9 +109,10 @@ const music = (() => {
       step = (step + 1) % song.melody.length;
     }
   }
-  let raceLoops=[];
-  function raceEngines(values){if(native){send('raceEngines',values);return;}if(!values){for(const q of raceLoops){q.source.stop();q.gain.disconnect();}raceLoops=[];return;}if(!context)return;if(!raceLoops.length){for(let i=0;i<2;i++){const samples=engineSamples(context.sampleRate,!!i),buffer=context.createBuffer(1,samples.length,context.sampleRate);buffer.copyToChannel(samples,0);const source=context.createBufferSource(),gain=context.createGain();source.buffer=buffer;source.loop=true;gain.gain.value=0;source.connect(gain).connect(master);source.start();raceLoops.push({source,gain});}}raceLoops.forEach((q,i)=>{q.source.playbackRate.setTargetAtTime(i?1.05:Math.max(.65,values[0]),context.currentTime,.1);q.gain.gain.setTargetAtTime(i?values[1]*.25:.43,context.currentTime,.1);});}
+  let raceLoops=[], raceStyle=-1, jazzAudio;
+  function raceEngines(values){if(native){send('raceEngines',values);return;}if(!values){for(const q of raceLoops){q.source.stop();q.gain.disconnect();}raceLoops=[];return;}if(!context)return;const style=values[2]||0;if(raceStyle!==style&&raceLoops.length)raceEngines(null);raceStyle=style;if(!raceLoops.length){for(let i=0;i<2;i++){const samples=engineSamples(context.sampleRate,!!i,style),buffer=context.createBuffer(1,samples.length,context.sampleRate);buffer.copyToChannel(samples,0);const source=context.createBufferSource(),gain=context.createGain();source.buffer=buffer;source.loop=true;gain.gain.value=0;source.connect(gain).connect(master);source.start();raceLoops.push({source,gain});}}raceLoops.forEach((q,i)=>{q.source.playbackRate.setTargetAtTime(i?(values[4]||1):Math.max(.65,values[0]),context.currentTime,.1);q.gain.gain.setTargetAtTime(i?values[1]*.75:(values[3]===0?.65:1),context.currentTime,.1);});}
   function stop() {
+    if(jazzAudio){jazzAudio.pause();jazzAudio.currentTime=0;}
     if(raceLoops.length)raceEngines(null);
     if (native) { send("stop"); return; }
     clearInterval(timer);
@@ -118,9 +122,8 @@ const music = (() => {
     old.gain.setTargetAtTime(0, context.currentTime, .035);
     setTimeout(() => old.disconnect(), 220);
   }
-  function play(index) {
-    if (native) { send("route", index); return; }
-    stop();
+  function unlock() {
+    if(native)return;
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (!Audio) return;
     if (!context) {
@@ -130,6 +133,12 @@ const music = (() => {
       master.connect(context.destination);
     }
     context.resume().catch(() => {});
+  }
+  function play(index) {
+    if(native){send("route",index);return;}
+    stop();unlock();
+    if(index===7){jazzAudio ||= new Audio("./spooky-jazz.wav");jazzAudio.loop=true;jazzAudio.volume=.55;jazzAudio.muted=muted;jazzAudio.play().catch(()=>{});return;}
+    if(!context)return;
     song = songs[index];
     bus = context.createGain();
     bus.connect(master);
@@ -140,6 +149,7 @@ const music = (() => {
   }
   function toggle() {
     muted = !muted;
+    if(jazzAudio)jazzAudio.muted=muted;
     if (native) send("mute", muted);
     if (master) master.gain.setTargetAtTime(muted ? 0 : .72, context.currentTime, .045);
     return muted;
@@ -183,7 +193,7 @@ const music = (() => {
     source.connect(master);source.start();
   }
   return {
-    play, stop, toggle, slip, portal, raceEngines, raceBeep:()=>cue('raceBeep',raceBeepNotes),raceGo:()=>cue('raceGo',raceGoNotes),
+    play, stop, unlock, toggle, slip, portal, raceEngines, raceCrash:()=>{if(native){send("raceCrash");return;}if(muted||!context)return;const samples=raceCrashSamples(context.sampleRate),buffer=context.createBuffer(1,samples.length,context.sampleRate);buffer.copyToChannel(samples,0);const source=context.createBufferSource();source.buffer=buffer;source.connect(master);source.start();}, raceSkid:()=>{if(native){send('raceSkid');return;}if(muted||!context)return;const samples=raceSkidSamples(context.sampleRate),buffer=context.createBuffer(1,samples.length,context.sampleRate);buffer.copyToChannel(samples,0);const source=context.createBufferSource();source.buffer=buffer;source.connect(master);source.start();}, raceBeep:()=>cue('raceBeep',raceBeepNotes),raceGo:()=>cue('raceGo',raceGoNotes),
     pop: () => {if(native){send('pop');return;}if(muted||!context||context.state!=='running')return;const samples=popSamples(context.sampleRate);const buffer=context.createBuffer(1,samples.length,context.sampleRate);buffer.copyToChannel(samples,0);const source=context.createBufferSource();source.buffer=buffer;source.connect(master);source.start();},
     delivery: () => cue('delivery', deliveryNotes),
     invasionHit: () => {if(native){send('invasionHit');return;}if(muted||!context||context.state!=='running')return;const samples=invasionHitSamples(context.sampleRate);const buffer=context.createBuffer(1,samples.length,context.sampleRate);buffer.copyToChannel(samples,0);const source=context.createBufferSource();source.buffer=buffer;source.connect(master);source.start();},
