@@ -1063,7 +1063,7 @@ function raceContact(oldD,oldX,d,x,o,depth,width){let lo=0,hi=1;for(const [start
 
 let race;
 function resetRaceControls(){canvas.closest('main').classList.remove('race-mode');if(race)race.gasPointer=null;invasionControls(false);clearInput();}
-function startRace(carried=0){resetRaceControls();mazeControls(false);clearInput();score=carried;panel.classList.remove("race-title","race-finish");race={warningSecond:6,treeCooldown:0,entry:carried,x:0,d:0,t:0,mail:0,ready:3,light:3,items:[],slow:0,speed:0,gasPointer:null,bump:0,kick:0,skid:0,skidDir:0,mailFlash:0,mailPopupText:'',mailPopupT:0};for(let i=0,z=160;i<36;i++,z+=260+Math.random()*65){race.items.push({z,x:[-.55,.45,0,.65,-.35,.1][Math.floor(Math.random()*6)],kind:'mail',taken:false});}for(let z=330+Math.random()*180;z<11500;z+=330+Math.random()*500){if(race.items.some(o=>Math.abs(o.z-z)<55))continue;race.items.push({z,x:Math.random()*1.4-.7,kind:'oil',taken:false,shape:Array.from({length:15},(_,i)=>{const a=i*Math.PI*2/15,k=.58+Math.random()*.5;return [Math.cos(a)*43*k,Math.sin(a)*14*k-3];})});}race.rivals=['pumpkin','bone','gargoyle','raven','vampire','frankenstein','mummy'].map((driver,i)=>({driver,z:35+Math.floor(i/2)*34,x:[-.57,.57,-.57,.57,-.57,.57,0][i],speed:[162,181,190,183,194,155,171][i],phase:i*1.7,agility:[.24,.32,.12,.43,.35,.10,.39][i],frequency:[1.5,1.7,1.1,2.2,1.8,.9,2.5][i],mass:[1,1,1.4, .8,1,1.6,.9][i]}));race.items=race.items.filter(o=>o.kind!=='rival');health=3;mode='race';canvas.closest('main').classList.add('race-mode');panel.hidden=true;document.querySelector('#dispatch').hidden=true;objective.hidden=true;thumbZone.hidden=true;invasionControls(true);musicButton.hidden=true;document.querySelector('#route-menu').hidden=true;shootButton.hidden=true;shootButton.style.setProperty('display','none');music.stop();music.unlock();music.raceBeep();}
+function startRace(carried=0){resetRaceControls();mazeControls(false);clearInput();score=carried;panel.classList.remove("race-title","race-finish","race-win","race-lose");race={warningSecond:6,treeCooldown:0,entry:carried,x:0,d:0,t:0,mail:0,ready:3,light:3,items:[],slow:0,speed:0,gasPointer:null,bump:0,kick:0,skid:0,skidDir:0,mailFlash:0,mailPopupText:'',mailPopupT:0};for(let i=0,z=160;i<36;i++,z+=260+Math.random()*65){race.items.push({z,x:[-.55,.45,0,.65,-.35,.1][Math.floor(Math.random()*6)],kind:'mail',taken:false});}for(let z=330+Math.random()*180;z<11500;z+=330+Math.random()*500){if(race.items.some(o=>Math.abs(o.z-z)<55))continue;race.items.push({z,x:Math.random()*1.4-.7,kind:'oil',taken:false,shape:Array.from({length:15},(_,i)=>{const a=i*Math.PI*2/15,k=.58+Math.random()*.5;return [Math.cos(a)*43*k,Math.sin(a)*14*k-3];})});}race.rivals=['pumpkin','bone','gargoyle','raven','vampire','frankenstein','mummy'].map((driver,i)=>({driver,z:35+Math.floor(i/2)*34,x:[-.57,.57,-.57,.57,-.57,.57,0][i],speed:[162,181,190,183,194,155,171][i],phase:i*1.7,agility:[.24,.32,.12,.43,.35,.10,.39][i],frequency:[1.5,1.7,1.1,2.2,1.8,.9,2.5][i],mass:[1,1,1.4, .8,1,1.6,.9][i]}));race.items=race.items.filter(o=>o.kind!=='rival');health=3;mode='race';canvas.closest('main').classList.add('race-mode');panel.hidden=true;document.querySelector('#dispatch').hidden=true;objective.hidden=true;thumbZone.hidden=true;invasionControls(true);musicButton.hidden=true;document.querySelector('#route-menu').hidden=true;shootButton.hidden=true;shootButton.style.setProperty('display','none');music.stop();music.unlock();music.raceBeep();}
 function endRace(won){resetRaceControls();musicButton.hidden=true;document.querySelector('#route-menu').hidden=true;music.stop();if(won){score+=500;showRaceFinish();music.delivery();}else{showRaceFinish(false);}mode='raceDone';canvas.closest('main').classList.add('race-mode');}
 function tickRace(dt){
  const r=race, gas=r.gasPointer!==null||held.has('gas');
@@ -1271,7 +1271,7 @@ routes.add(new Option('Special stage · Dead Fast Delivery (Testing)','race'));
 let testing = false;
 function showRaceIntro(carried=0){
  resetRaceControls(); mazeControls(false); mode='raceIntro'; score=carried; setPhase(0); music.stop(); clearInput();
- canvas.closest('main').classList.add('race-mode');panel.classList.remove('race-finish');panel.classList.add('race-title');panel.hidden=false;
+ canvas.closest('main').classList.add('race-mode');panel.classList.remove('race-finish','race-win','race-lose');panel.classList.add('race-title');panel.hidden=false;
  document.querySelector('#dispatch').hidden=true; thumbZone.hidden=gamepad.hidden=musicButton.hidden=document.querySelector('#route-menu').hidden=true;objective.hidden=true;
  document.querySelector('.race-kicker').textContent='MIDNIGHT MAIL RUN';heading.textContent='Dead Fast Delivery';
  instructions.textContent='10 letters · 35 seconds · 8 racers. Hold GAS and steer. Avoid oil and roadside trees.';
@@ -1281,10 +1281,28 @@ function showRaceFinish(won=true) {
   mode='done';
   setPhase(0);
   music.stop();
-  const kicker=document.querySelector('.race-kicker'); if(kicker) kicker.textContent=won?'SPECIAL DELIVERY COMPLETE':'DELIVERY MISSED';
-  panel.classList.add('race-title','race-finish');
-  heading.textContent='Dead Fast Delivery';
-  instructions.textContent=won?'All 10 letters recovered · Final score ' + score.toLocaleString() + '.':'TIME EXPIRED · '+race.mail+' / '+RACE_MAIL_GOAL+' letters recovered';
+  const kicker=document.querySelector('.race-kicker'); if(kicker) kicker.textContent=won?'VICTORY!':'DELIVERY MISSED';
+  panel.classList.remove('race-win','race-lose');
+  panel.classList.add('race-title','race-finish', won ? 'race-win' : 'race-lose');
+  heading.textContent=won?'Special Delivery Complete':'Dead Fast Delivery';
+  if(won && typeof panel.appendChild==='function' && typeof document.createElement==='function'){
+    let confetti=panel.querySelector('.race-confetti');
+    if(!confetti){confetti=document.createElement('div');confetti.className='race-confetti';confetti.setAttribute('aria-hidden','true');panel.appendChild(confetti);}
+    confetti.replaceChildren();
+    const colors=['#ffe074','#fff5c8','#bd83ff','#7844d8','#f7b74c','#ed9ae7'];
+    for(let i=0;i<64;i++){
+      const piece=document.createElement('i'), a=Math.PI*2*i/64, r=90+Math.random()*200;
+      piece.style.setProperty('--x',Math.cos(a)*r+'px');
+      piece.style.setProperty('--y',(Math.sin(a)*r-120)+'px');
+      piece.style.setProperty('--endx',Math.cos(a)*r*1.35+'px');
+      piece.style.setProperty('--rot',(Math.random()*720-360)+'deg');
+      piece.style.setProperty('--c',colors[i%colors.length]);
+      piece.style.setProperty('--delay',(i%8)*.035+'s');
+      confetti.appendChild(piece);
+    }
+  }
+
+  instructions.textContent=won?('All 10 letters recovered · +500 BONUS · Final score ' + score.toLocaleString()):('TIME EXPIRED · '+race.mail+' / '+RACE_MAIL_GOAL+' letters recovered');
   start.textContent=won?(!testing&&levels.length>15?'CONTINUE':'BACK TO DISPATCH'):'TRY AGAIN';
   start.onclick=won?()=>{const carried=score;if(!testing&&levels.length>15)startRun(15,carried);else openDispatch();}:()=>startRace(race.entry);
   thumbZone.hidden = gamepad.hidden = true;
@@ -1294,7 +1312,7 @@ function showRaceFinish(won=true) {
   status.value = won?'Special delivery complete':'Delivery missed';
 }
 function openDispatch() {
-  panel.classList.remove("race-title","race-finish");canvas.closest("main").classList.remove("race-mode");
+  panel.classList.remove("race-title","race-finish","race-win","race-lose");canvas.closest("main").classList.remove("race-mode");
   if(mode==='race'||mode==='raceDone')resetRaceControls();
   mode = 'title';
   mazeControls(false);
