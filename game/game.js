@@ -1,3 +1,4 @@
+const mailBossArt=new Image();mailBossArt.src='./assets/mail-boss.png';
 const raceArt={};for(const n of ["player","bat","bone","road"]){raceArt[n]=new Image();raceArt[n].src={player:"./assets/race-player.png",bat:"./assets/race-bat.png",bone:"./assets/race-bone.png",road:"./assets/race-road.png"}[n];}
 raceArt.vampire=new Image();raceArt.vampire.src='./assets/race-vampire.png';
 raceArt.frankenstein=new Image();raceArt.frankenstein.src='./assets/race-frankenstein.png';
@@ -140,6 +141,7 @@ const levels = [{"name":"Lantern Lane","orb":{"x":806,"y":450},"patrolSpeed":0.8
   platforms: level.platforms.map(([x,end,y,type]) => ({x,end,y,type})),
   mail: level.mail.map(([x,y]) => ({x,y})),
 }));
+levels.push({name:'The Last Letter',required:1,end:576,mailbox:520,checkpoint:{x:75,y:645},platforms:[{x:0,end:576,y:645,type:'street'}],mail:[{x:288,y:580}],enemies:[],wall:{x:1000,end:1001,top:0,bottom:0},orb:null,patrolSpeed:0,pursuit:0});
 // Chapter I: introduce a forgiving moving bridge only on Hollow Crossing.
 levels[1].enemies.push(['bat',790,276,42]);
 levels[1].enemies[0]=['wisp',620,355,24];
@@ -290,6 +292,7 @@ function spawn(atCellar) {
 }
 
 function startRun(index = 0, carriedScore = 0) {
+  if(index===17){startMailBoss(carriedScore);return;}
   panel.classList.remove("race-title","race-finish","race-win","race-lose");canvas.closest("main").classList.remove("race-mode");
   if(mode==='race'||mode==='raceDone')resetRaceControls();
   mazeControls(false);
@@ -361,6 +364,7 @@ function setAmmo(count) {
 function shoot() {
  if(mode==='pang'){if(pang.ready<=0&&!pang.chain){pang.chain={x:pang.x+7*pang.facing,y:pangFloatY()-60,base:pangFloatY()-60,age:0};music.shot();}return;}
   if(mode==='invasion'){if(invasion.ready<=0&&invasion.fire<=0){invasion.fire=.27;invasion.shots.push({x:invasion.x,y:invasion.y-53});music.shot();}return;}
+  if(mode==='running'&&levelIndex===17){fireMailBoss();return;}
   if (mode !== 'running' || ammo === 0 || shotDelay > 0) return;
   setAmmo(ammo - 1);
   shotDelay = .23;
@@ -470,6 +474,7 @@ function damage(pit, enemy) {
 }
 
 function tick(dt) {
+  if(levelIndex===17){tickMailBoss(dt);return;}
   const p = player;
   const { wall, mail } = level;
   updateBridge(dt);tickRailway(dt);if(mode!=='running')return;
@@ -1135,7 +1140,35 @@ ctx.save();ctx.shadowColor='#ffbc29';ctx.shadowBlur=12;plate(137,20,169,70,true)
 plate(320,31,116,50);const clock=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');txt(clock,378,64,28,sec<=10?'#ff5555':'#fff');
 plate(442,19,120,72);txt('SPEED',502,40,15,'#ffe4a2');txt(String(mph),502,69,35,'#fff',true);txt('MPH',502,84,12,'#fff',true);ctx.restore();fitWrite('STEER  •  HOLD GAS  •  COLLECT 10 LETTERS',288,875,15,340,11,'#fff9eb');if(r.mailPopupT>0){const p=r.mailPopupT/.95;ctx.save();ctx.globalAlpha=Math.min(1,p*1.6);const popupY=680-(1-p)*62;ctx.drawImage(hudArt.envelope,226,popupY-12,30,24);ctx.textAlign='left';ctx.font='900 26px monospace';ctx.lineWidth=5;ctx.strokeStyle='#100b24';ctx.fillStyle='#fff6b0';ctx.strokeText('+1 MAIL',262,popupY+8);ctx.fillText('+1 MAIL',262,popupY+8);ctx.restore();}if(r.ready>0||r.t<.85){ctx.fillStyle='#181321e8';ctx.fillRect(166,315,244,76);for(let i=0;i<3;i++){ctx.fillStyle=r.ready===0?'#53df80':i<4-r.light?'#ff454e':'#48313a';ctx.beginPath();ctx.arc(211+i*77,353,25,0,Math.PI*2);ctx.fill();}ctx.save();ctx.textAlign='center';ctx.font='900 108px monospace';ctx.lineJoin='round';ctx.lineWidth=12;ctx.strokeStyle='#100b24';ctx.fillStyle=r.ready>0?'#fff':'#76ff99';const label=r.ready>0?String(r.light):'GO!';ctx.strokeText(label,288,500);ctx.fillText(label,288,500);ctx.restore();}}
 
+
+// Level 18: dedicated single-screen boss encounter. All timings are simulation seconds.
+let mailBoss=null;
+function startMailBoss(carried){
+ panel.classList.remove('race-title','race-finish','race-win','race-lose');canvas.closest('main').classList.remove('race-mode');mazeControls(false);clearInput();
+ levelIndex=17;level=levels[17];guardian=null;hazards=[];enemies=[];score=entryScore=carried;health=3;collected=new Set();camera=0;time=0;spawn(false);player.y=645;invulnerable=0;shotDelay=0;setAmmo(12);shootButton.querySelector('small').textContent='∞';shootButton.setAttribute('aria-label','Shoot spirit bolt, unlimited');shootButton.style.setProperty('display','');
+ mailBoss={hp:12,state:'warning',t:1.45,clock:0,attack:0,phase:1,x:380,projectiles:[],shots:[],hit:false,flash:0,letter:false,shake:0};
+ mode='running';panel.hidden=true;document.querySelector('#dispatch').hidden=true;document.querySelector('#route-menu').hidden=false;musicButton.hidden=false;gamepad.hidden=thumbZone.hidden=false;routeIntro='Defeat the boss · Find 1 letter';routeIntroStart=performance.now();objective.textContent=routeIntro;objective.hidden=false;noticeTime=0;music.play(2);
+}
+function fireMailBoss(){const b=mailBoss;if(!b||b.hp<=0||shotDelay>0)return;shotDelay=.32;const x=player.x,y=player.y-36;const dx=b.x-24-x,dy=460-y;const d=Math.hypot(dx,dy)||1;b.shots.push({x,y,vx:dx/d*520,vy:dy/d*520,life:1.5});music.shot();}
+function bossDamage(){if(invulnerable>0||phase>0||mailBoss.hp<=0)return;health--;music.hit();invulnerable=1.5;if(!health){showResult('Out of hearts','The Undeliverable awaits.','Retry boss',()=>startMailBoss(entryScore));}}
+function tickMailBoss(dt){const b=mailBoss,p=player;if(!b)return;time+=dt;b.clock+=dt;shotDelay=Math.max(0,shotDelay-dt);invulnerable=Math.max(0,invulnerable-dt);cooldown=Math.max(0,cooldown-dt);if(phase>0)setPhase(phase-dt);jumpBuffer-=dt;b.flash=Math.max(0,b.flash-dt);b.shake=Math.max(0,b.shake-dt);
+ const dir=Number(held.has('right'))-Number(held.has('left'))||stick?.direction||thumb?.direction||0;if(dir)p.facing=Math.sign(dir);p.x=Math.max(30,Math.min(b.hp>0?345:546,p.x+dir*225*dt));if(jumpBuffer>0&&p.grounded){p.vy=-485;p.grounded=false;jumpBuffer=0;}p.vy+=1050*dt;p.y=Math.min(645,p.y+p.vy*dt);if(p.y>=645){p.vy=0;p.grounded=true;}
+ if(b.hp<=0){if(b.letter&&Math.hypot(p.x-288,p.y-36-590)<48){b.letter=false;collected.add(0);score+=100;music.pickup();}if(collected.size&&p.x>485){score+=500;showResult('The last letter delivered!','The Undeliverable defeated · Score '+score.toLocaleString(),'Back to dispatch',openDispatch);music.delivery();}return;}
+ b.x=380+Math.sin(b.clock*.8)*18;b.t-=dt;
+ if(b.t<=0){if(b.state==='warning'){b.state='attack';b.t=.55;b.hit=false;music.raceCrash();b.shake=.30;if(b.attack%3===1){for(let i=0;i<b.phase+1;i++)b.projectiles.push({x:b.x-70,y:455,vx:-170-i*70,vy:-160-i*35});}else b.projectiles.push({x:b.x-110,y:625,vx:-260-b.phase*35,vy:0,wave:true});}else if(b.state==='attack'){b.state='open';b.t=2.3-b.phase*.2;}else if(b.state==='open'){b.state='warning';b.attack++;b.t=1.45-b.phase*.17;}}
+ for(const q of b.projectiles){q.x+=q.vx*dt;q.y+=q.vy*dt;if(!q.wave)q.vy+=300*dt;if(Math.abs(q.x-p.x)<30&&Math.abs(q.y-(p.y-25))<32){bossDamage();q.dead=true;}}b.projectiles=b.projectiles.filter(q=>!q.dead&&q.x>-50&&q.y<720);
+ for(const q of b.shots){q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt;if(Math.hypot(q.x-(b.x-24),q.y-460)<34){q.life=0;if(b.state==='open'&&!b.hit){b.hit=true;b.hp--;b.phase=b.hp>8?1:b.hp>4?2:3;b.flash=.28;score+=100;music.defeat();if(!b.hp){b.projectiles=[];b.letter=true;music.delivery();}}}}b.shots=b.shots.filter(q=>q.life>0);}
+function drawMailBoss(){const b=mailBoss;if(!b)return;ctx.save();ctx.drawImage(realmArt,0,0,576,892);ctx.fillStyle='#10092255';ctx.fillRect(0,0,576,892);if(b.shake>0)ctx.translate(Math.sin(b.clock*95)*5*b.shake/.3,0);texture(0,645,576,55,150,550,113,37);ctx.fillStyle='#aa8fc9';ctx.fillRect(0,645,576,3);ctx.fillStyle='#120b25aa';ctx.fillRect(0,700,576,192);
+ if(b.hp>0){const w=390,h=342,x=b.x-w/2,y=645-h+Math.sin(b.clock*3)*3;const wind=b.state==='warning'?Math.sin(Math.min(1,Math.max(0,1-b.t/1.45))*Math.PI/2):b.state==='attack'?-1:0;const stride=Math.sin(b.clock*3)*.035;const img=mailBossArt;
+ // Separate clipped regions of the original artwork pivot independently, retaining its exact detail.
+ function piece(sx,sy,sw,sh,px,py,rot,dy=0){ctx.save();ctx.translate(x+px*w,y+py*h+dy);ctx.rotate(rot);ctx.drawImage(img,sx*img.width,sy*img.height,sw*img.width,sh*img.height,(sx-px)*w,(sy-py)*h,sw*w,sh*h);ctx.restore();}
+ piece(.06,.70,.39,.30,.30,.72,stride,b.attack%3===2&&b.state==='warning'?-13*wind:0);piece(.45,.70,.43,.30,.62,.72,-stride);piece(.21,0,.57,.73,.50,.45,Math.sin(b.clock*2)*.012);piece(0,.30,.30,.43,.25,.34,-wind*.28);piece(.73,.31,.27,.48,.75,.34,wind*.28);ctx.save();ctx.globalAlpha=b.state==='open'?.85:.16;ctx.shadowColor='#ffc94b';ctx.shadowBlur=24;ctx.strokeStyle='#ffe8a0';ctx.lineWidth=3;ctx.beginPath();ctx.arc(b.x-24,460,23+Math.sin(b.clock*7)*3,0,Math.PI*2);ctx.stroke();ctx.restore();if(b.flash>0){ctx.fillStyle='rgba(255,230,150,.16)';ctx.fillRect(x,y,w,h);}}
+ else {if(b.letter)envelope(288,590+Math.sin(b.clock*5)*5);ctx.drawImage(art,584,438,75,115,490,530,75,115);}
+ for(const q of b.projectiles){if(q.wave){ctx.fillStyle='#d9a2ff';ctx.fillRect(q.x-18,q.y-8,36,16);}else envelope(q.x,q.y);}for(const q of b.shots){ctx.fillStyle='#f1d2ff';ctx.shadowColor='#ad73ff';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(q.x,q.y,7,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;}
+ ctx.save();ctx.translate(player.x,player.y-36);ctx.scale(player.facing,1);ctx.globalAlpha=phase>0?.5:invulnerable>0&&Math.sin(time*25)>0?.4:1;ctx.drawImage(ghost,-36,-36,72,72);ctx.restore();ctx.restore();drawPlatformHUD();ctx.save();ctx.fillStyle='#1a1129e8';ctx.strokeStyle='#e4b77c';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(95,106,386,60,10);ctx.fill();ctx.stroke();fitWrite('THE UNDELIVERABLE',288,128,20,350,12,'#ffdf9b');for(let i=0;i<12;i++){ctx.fillStyle=i<b.hp?'#c94a65':'#443047';ctx.fillRect(110+i*30,139,26,13);}ctx.restore();fitWrite(b.hp===0?(b.letter?'Recover the last letter!':'Deliver the last letter!'):b.state==='open'?'STRIKE THE WAX SEAL!':b.state==='warning'?['GROUND SLAM — JUMP!','MAIL TOSS — DODGE!','STOMP — JUMP!'][b.attack%3]:'Dodge!',288,220,19,500,12,'#fff0cc');}
+
 function draw() {
+  if(levelIndex===17 && (mode==='running'||mode==='done')){drawMailBoss();return;}
   if (mode === 'raceIntro') {
     ctx.fillStyle='#171348';ctx.fillRect(0,0,576,892);
     ctx.imageSmoothingEnabled=false;ctx.drawImage(raceArt.sky,-40,0,656,365);
@@ -1477,7 +1510,7 @@ musicButton.addEventListener('click', () => {
   musicButton.setAttribute('aria-label', muted ? 'Sound off' : 'Sound on');
   musicButton.setAttribute('aria-pressed', String(muted));
 });
-Promise.all([...Object.values(raceArt).map(a=>a.decode()),realmArt.decode(),railwayArt.decode(),chapterFiveArt.decode(),gargoyleArt.decode(),chandelierArt.decode(),skullArt.decode(),pangBG.decode(),pangGhost.decode(),art.decode(), routeArt.decode(), newWorldArt.decode(), chapterThreeArt.decode(), chapterFourArt.decode(), enemyArt.decode(), invasionBG.decode(),invasionGhost.decode(),...Object.values(hudArt).map(img=>img.decode())]).then(()=>{
+Promise.all([...Object.values(raceArt).map(a=>a.decode()),mailBossArt.decode(),realmArt.decode(),railwayArt.decode(),chapterFiveArt.decode(),gargoyleArt.decode(),chandelierArt.decode(),skullArt.decode(),pangBG.decode(),pangGhost.decode(),art.decode(), routeArt.decode(), newWorldArt.decode(), chapterThreeArt.decode(), chapterFourArt.decode(), enemyArt.decode(), invasionBG.decode(),invasionGhost.decode(),...Object.values(hudArt).map(img=>img.decode())]).then(()=>{
   prepareArt();
   start.disabled=false;
   music.play(4);
