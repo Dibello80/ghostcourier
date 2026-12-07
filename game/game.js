@@ -1152,20 +1152,40 @@ function startMailBoss(carried){
 function fireMailBoss(){const b=mailBoss;if(!b||b.hp<=0||shotDelay>0)return;shotDelay=.32;const x=player.x,y=player.y-36;const dx=b.x-24-x,dy=460-y;const d=Math.hypot(dx,dy)||1;b.shots.push({x,y,vx:dx/d*520,vy:dy/d*520,life:1.5});music.shot();}
 function bossDamage(){if(invulnerable>0||phase>0||mailBoss.hp<=0)return;health--;music.hit();invulnerable=1.5;if(!health){showResult('Out of hearts','The Undeliverable awaits.','Retry boss',()=>startMailBoss(entryScore));}}
 function tickMailBoss(dt){const b=mailBoss,p=player;if(!b)return;time+=dt;b.clock+=dt;shotDelay=Math.max(0,shotDelay-dt);invulnerable=Math.max(0,invulnerable-dt);cooldown=Math.max(0,cooldown-dt);if(phase>0)setPhase(phase-dt);jumpBuffer-=dt;b.flash=Math.max(0,b.flash-dt);b.shake=Math.max(0,b.shake-dt);
+ if(b.hp<=0&&b.destruction<6){advanceBossDestruction(b,dt);return;}
  const dir=Number(held.has('right'))-Number(held.has('left'))||stick?.direction||thumb?.direction||0;if(dir)p.facing=Math.sign(dir);p.x=Math.max(30,Math.min(b.hp>0?345:546,p.x+dir*225*dt));if(jumpBuffer>0&&p.grounded){p.vy=-485;p.grounded=false;jumpBuffer=0;}p.vy+=1050*dt;p.y=Math.min(645,p.y+p.vy*dt);if(p.y>=645){p.vy=0;p.grounded=true;}
- if(b.hp<=0){if(b.letter&&Math.hypot(p.x-288,p.y-36-590)<48){b.letter=false;collected.add(0);score+=100;music.pickup();}if(collected.size&&p.x>485){score+=500;showBossVictory();music.delivery();}return;}
+ if(b.hp<=0){if(b.destruction<6){advanceBossDestruction(b,dt);return;}if(b.letter&&Math.hypot(p.x-288,p.y-36-590)<48){b.letter=false;collected.add(0);score+=100;music.pickup();}if(collected.size&&p.x>485){score+=500;showBossVictory();music.delivery();}return;}
  b.x=380+Math.sin(b.clock*[0,.8,1.35,2.1][b.phase])*[0,18,25,32][b.phase];b.t-=dt;
  if(b.t<=0){if(b.state==='warning'){b.state='attack';b.t=[0,.55,.46,.38][b.phase];b.hit=false;music.raceCrash();b.shake=.30;if(b.attack%3===1){for(let i=0;i<b.phase+2;i++)b.projectiles.push({x:b.x-70,y:455,vx:-170-i*55-b.phase*18,vy:-160-i*35});}else {b.projectiles.push({x:b.x-110,y:625,vx:-260-b.phase*45,vy:0,wave:true});if(b.phase===3)b.projectiles.push({x:b.x-70,y:445,vx:-155,vy:-200});}}else if(b.state==='attack'){b.state='open';b.t=[0,2.1,1.85,1.6][b.phase];}else if(b.state==='open'){b.state='warning';b.attack++;b.t=[0,1.28,1.02,.78][b.phase];}}
  for(const q of b.projectiles){q.x+=q.vx*dt;q.y+=q.vy*dt;if(!q.wave)q.vy+=300*dt;if(Math.abs(q.x-p.x)<30&&Math.abs(q.y-(p.y-25))<32){bossDamage();q.dead=true;}}b.projectiles=b.projectiles.filter(q=>!q.dead&&q.x>-50&&q.y<720);
- for(const q of b.shots){q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt;if(Math.hypot(q.x-(b.x-24),q.y-460)<34){q.life=0;if(b.state==='open'&&!b.hit){b.hit=true;b.hp--;b.phase=b.hp>8?1:b.hp>4?2:3;b.flash=.28;score+=100;music.defeat();if(!b.hp){b.projectiles=[];b.letter=true;music.delivery();}}}}b.shots=b.shots.filter(q=>q.life>0);}
+ for(const q of b.shots){q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt;if(Math.hypot(q.x-(b.x-24),q.y-460)<34){q.life=0;if(b.state==='open'&&!b.hit){b.hit=true;b.hp--;b.phase=b.hp>8?1:b.hp>4?2:3;b.flash=.28;score+=100;music.defeat();if(!b.hp){beginBossDestruction(b);break;}}}}b.shots=b.shots.filter(q=>q.life>0);}
+// Final-hit cinematic: simulation-driven, independent of screen size.
+function beginBossDestruction(b){
+ b.destruction=0;b.letter=false;b.projectiles=[];b.shots=[];b.shake=.3;b.flash=.28;b.fragments=[];b.burst=false;clearInput();objective.hidden=true;
+}
+function advanceBossDestruction(b,dt){
+ const previous=b.destruction;b.destruction=Math.min(6,previous+dt);
+ if(!b.burst&&b.destruction>=2.15){b.burst=true;b.shake=.3;music.stop();music.raceCrash();
+  for(let i=0;i<110;i++){const a=Math.random()*Math.PI*2,v=70+Math.random()*350;b.fragments.push({x:b.x+(Math.random()-.5)*190,y:440+(Math.random()-.5)*160,vx:Math.cos(a)*v,vy:Math.sin(a)*v-90,rot:Math.random()*6,spin:(Math.random()-.5)*9,kind:i%5,size:7+Math.random()*16});}}
+ for(const f of b.fragments){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=165*dt;f.rot+=f.spin*dt;}
+ if(previous<3.3&&b.destruction>=3.3)music.delivery();
+ if(b.destruction>=6){b.letter=true;b.fragments=[];clearInput();}
+}
+function drawBossDestruction(b){
+ const t=b.destruction;if(t<2.15)return;
+ ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,(5.5-t)/1.3));
+ for(const f of b.fragments){ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);const z=f.size;if(f.kind<3){ctx.fillStyle=f.kind===0?'#fff1c4':'#d8b786';ctx.fillRect(-z,-z*.65,z*2,z*1.3);ctx.strokeStyle='#a57646';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-z,-z*.65);ctx.lineTo(0,z*.15);ctx.lineTo(z,-z*.65);ctx.stroke();}else if(f.kind===3){ctx.fillStyle='#b78a52';ctx.fillRect(-z,-z,z*2,z*2);ctx.fillStyle='#f3d9a0';ctx.fillRect(-2,-z,4,z*2);}else{ctx.fillStyle='#ffe392';ctx.shadowColor='#ffc44f';ctx.shadowBlur=10;ctx.fillRect(-3,-3,6,6);}ctx.restore();}ctx.restore();
+ if(t<2.55){ctx.save();ctx.globalAlpha=(2.55-t)/.4*.35;ctx.fillStyle='#ffe8aa';ctx.fillRect(0,0,576,892);ctx.restore();}
+ if(t>=3.3){const u=Math.min(1,(t-3.3)/2.7);ctx.save();ctx.shadowColor='#ffca54';ctx.shadowBlur=25;envelope(288,240+350*(1-Math.pow(1-u,2)));ctx.restore();}
+}
 function drawMailBoss(){const b=mailBoss;if(!b)return;ctx.save();ctx.drawImage(realmArt,0,0,576,892);ctx.fillStyle='#10092255';ctx.fillRect(0,0,576,892);if(b.shake>0)ctx.translate(Math.sin(b.clock*95)*5*b.shake/.3,0);texture(0,645,576,55,150,550,113,37);ctx.fillStyle='#aa8fc9';ctx.fillRect(0,645,576,3);ctx.fillStyle='#120b25aa';ctx.fillRect(0,700,576,192);
- if(b.hp>0){const w=390,h=342,x=b.x-w/2,y=645-h+Math.sin(b.clock*(2+b.phase))*3;const wind=b.state==='warning'?Math.sin(Math.min(1,Math.max(0,1-b.t/1.45))*Math.PI/2):b.state==='attack'?-1:0;const stride=Math.sin(b.clock*(2+b.phase))* .035*b.phase;const img=mailBossArt;
+ if(b.hp>0||(b.destruction<2.15)){const collapse=b.hp<=0?Math.max(0,b.destruction-.28)/1.87:0;const w=390,h=342*(1-.45*collapse),x=b.x-w/2,y=645-h+Math.sin(b.clock*(2+b.phase))*3;const wind=b.state==='warning'?Math.sin(Math.min(1,Math.max(0,1-b.t/1.45))*Math.PI/2):b.state==='attack'?-1:0;const stride=Math.sin(b.clock*(2+b.phase))* .035*b.phase;const img=mailBossArt;
  // Separate clipped regions of the original artwork pivot independently, retaining its exact detail.
- function piece(sx,sy,sw,sh,px,py,rot,dy=0){ctx.save();ctx.translate(x+px*w,y+py*h+dy);ctx.rotate(rot);if(b.flash>0){ctx.shadowColor="#fff1b0";ctx.shadowBlur=20;ctx.filter="brightness(1.65) saturate(.65)";}ctx.drawImage(img,sx*img.width,sy*img.height,sw*img.width,sh*img.height,(sx-px)*w,(sy-py)*h,sw*w,sh*h);ctx.restore();}
+ function piece(sx,sy,sw,sh,px,py,rot,dy=0){ctx.save();ctx.translate(x+px*w,y+py*h+dy);ctx.rotate(rot+(b.hp<=0?collapse*(px-.5)*1.1:0));if(b.flash>0||(b.hp<=0&&Math.sin(b.destruction*22)>0)){ctx.shadowColor="#fff1b0";ctx.shadowBlur=20;ctx.filter="brightness(1.65) saturate(.65)";}ctx.drawImage(img,sx*img.width,sy*img.height,sw*img.width,sh*img.height,(sx-px)*w,(sy-py)*h,sw*w,sh*h);ctx.restore();}
  piece(.06,.70,.39,.30,.30,.72,stride,b.attack%3===2&&b.state==='warning'?-13*wind:0);piece(.45,.70,.43,.30,.62,.72,-stride);piece(.21,0,.57,.73,.50,.45,Math.sin(b.clock*2)*.012);piece(0,.30,.30,.43,.25,.34,-wind*.28);piece(.73,.31,.27,.48,.75,.34,wind*.28);if(b.phase===3){ctx.save();ctx.globalAlpha=.7+.2*Math.sin(b.clock*9);ctx.shadowColor='#ff392d';ctx.shadowBlur=15;ctx.fillStyle='#ff5738';for(const [ex,ey] of [[.375,.205],[.445,.173]]){ctx.beginPath();ctx.ellipse(x+ex*w,y+ey*h,5,4,0,0,Math.PI*2);ctx.fill();}ctx.restore();}ctx.save();ctx.globalAlpha=b.state==='open'?.85:.16;ctx.shadowColor='#ffc94b';ctx.shadowBlur=24;ctx.strokeStyle=b.phase===3?'#ff5948':'#ffe8a0';ctx.lineWidth=3;ctx.beginPath();ctx.arc(b.x-24,460,23+Math.sin(b.clock*7)*3,0,Math.PI*2);ctx.stroke();ctx.restore();}
- else {if(b.letter)envelope(288,590+Math.sin(b.clock*5)*5);ctx.drawImage(art,584,438,75,115,490,530,75,115);}
+ else {if(b.destruction<6)drawBossDestruction(b);else{if(b.letter){ctx.save();ctx.shadowColor='#ffcf65';ctx.shadowBlur=22;envelope(288,590+Math.sin(b.clock*5)*5);ctx.restore();}ctx.drawImage(art,584,438,75,115,490,530,75,115);}}
  for(const q of b.projectiles){if(q.wave){ctx.fillStyle='#d9a2ff';ctx.fillRect(q.x-18,q.y-8,36,16);}else envelope(q.x,q.y);}for(const q of b.shots){ctx.fillStyle='#f1d2ff';ctx.shadowColor='#ad73ff';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(q.x,q.y,7,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;}
- ctx.save();ctx.translate(player.x,player.y-36);ctx.scale(player.facing,1);ctx.globalAlpha=phase>0?.5:invulnerable>0&&Math.sin(time*25)>0?.4:1;ctx.drawImage(ghost,-36,-36,72,72);ctx.restore();ctx.restore();drawPlatformHUD();ctx.save();ctx.fillStyle='#1a1129e8';ctx.strokeStyle='#e4b77c';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(95,106,386,60,10);ctx.fill();ctx.stroke();fitWrite('THE UNDELIVERABLE',288,128,20,350,12,'#ffdf9b');for(let i=0;i<12;i++){ctx.fillStyle=i<b.hp?'#c94a65':'#443047';ctx.fillRect(110+i*30,139,26,13);}ctx.restore();fitWrite(b.hp===0?(b.letter?'Recover the last letter!':'Deliver the last letter!'):b.state==='open'?'STRIKE THE WAX SEAL!':b.state==='warning'?['GROUND SLAM — JUMP!','MAIL TOSS — DODGE!','STOMP — JUMP!'][b.attack%3]:'Dodge!',288,220,19,500,12,'#fff0cc');}
+ ctx.save();ctx.translate(player.x,player.y-36);ctx.scale(player.facing,1);ctx.globalAlpha=phase>0?.5:invulnerable>0&&Math.sin(time*25)>0?.4:1;ctx.drawImage(ghost,-36,-36,72,72);ctx.restore();ctx.restore();drawPlatformHUD();ctx.save();ctx.fillStyle='#1a1129e8';ctx.strokeStyle='#e4b77c';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(95,106,386,60,10);ctx.fill();ctx.stroke();fitWrite('THE UNDELIVERABLE',288,128,20,350,12,'#ffdf9b');for(let i=0;i<12;i++){ctx.fillStyle=i<b.hp?'#c94a65':'#443047';ctx.fillRect(110+i*30,139,26,13);}ctx.restore();fitWrite(b.hp===0?(b.destruction<6?'THE UNDELIVERABLE FALLS':b.letter?'Recover the last letter!':'Deliver the last letter!'):b.state==='open'?'STRIKE THE WAX SEAL!':b.state==='warning'?['GROUND SLAM — JUMP!','MAIL TOSS — DODGE!','STOMP — JUMP!'][b.attack%3]:'Dodge!',288,220,19,500,12,'#fff0cc');}
 
 function draw() {
   if(levelIndex===17 && (mode==='running'||mode==='done')){drawMailBoss();return;}
@@ -1315,6 +1335,7 @@ routes.add(new Option('Special stage · The Cursed Wall (Testing)', 'wall'));
 routes.add(new Option('Special stage · Phantom Invasion (Testing)','invasion'));
 routes.add(new Option('Special stage · The Haunted Bubbles (Testing)','pang'));
 routes.add(new Option('Special stage · Dead Fast Delivery (Testing)','race'));
+routes.add(new Option('Test Boss Destruction (Skip Fight)','boss-destruction'));
 let testing = false;
 function showRaceIntro(carried=0){
  resetRaceControls(); mazeControls(false); mode='raceIntro'; score=carried; setPhase(0); music.stop(); clearInput();
@@ -1326,11 +1347,11 @@ function showRaceIntro(carried=0){
 }
 function showBossVictory(){
  showRaceFinish(true);
- heading.textContent='The Undeliverable Defeated!';
- instructions.textContent='SPECIAL LEVEL VI UNLOCKED! · Final letter delivered · Score '+score.toLocaleString();
+ heading.textContent='Final Delivery Complete';
+ instructions.textContent='All routes completed · Final letter delivered · Score '+score.toLocaleString();
  start.textContent='BACK TO DISPATCH';start.onclick=openDispatch;
  objective.hidden=true;musicButton.hidden=true;document.querySelector('#route-menu').hidden=true;shootButton.hidden=true;
- status.value='The Undeliverable defeated. Special Level VI unlocked.';
+ status.value='The Undeliverable defeated. All routes completed.';
 }
 function showRaceFinish(won=true) {
   mode='done';
@@ -1379,7 +1400,7 @@ function openDispatch() {
   start.textContent = 'Start delivery path';
   start.onclick = () => { testing = false; startRun(0); };
 }
-document.querySelector('#test-world').onclick = () => { testing = true; if(routes.value==='maze')startMaze();else if(routes.value==='wall')startWall();else if(routes.value==='invasion')startInvasion();else if(routes.value==='pang')startPang();else if(routes.value==='race')showRaceIntro();else startRun(Number(routes.value)); };
+document.querySelector('#test-world').onclick = () => { testing = true; if(routes.value==='maze')startMaze();else if(routes.value==='wall')startWall();else if(routes.value==='invasion')startInvasion();else if(routes.value==='pang')startPang();else if(routes.value==='race')showRaceIntro();else if(routes.value==='boss-destruction'){startRun(17,0);mailBoss.hp=0;mailBoss.phase=3;beginBossDestruction(mailBoss);}else startRun(Number(routes.value)); };
 document.querySelector('#route-menu').onclick = openDispatch;
 start.onclick = () => { testing = false; startRun(0); };
 // The point where the thumb lands is neutral. Horizontal steering stays
