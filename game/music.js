@@ -14,6 +14,10 @@ const songs = [
 
 ];
 
+// Original boss-specific impact: descending bass, filtered noise and paper crackle.
+function bossExplosionSamples(rate){const b=new Float32Array(Math.round(rate*1.12));let seed=34891,low=0,phase=0;for(let i=0;i<b.length;i++){const t=i/rate;seed=(Math.imul(seed,1664525)+1013904223)>>>0;const n=seed/2147483648-1;low+=.14*(n-low);phase+=2*Math.PI*(42+85*Math.exp(-t*9))/rate;const attack=Math.min(1,t/.009);const bass=.46*Math.sin(phase)*Math.exp(-t*5.3);const boom=.52*low*Math.exp(-t*4.5);const crack=.22*(n-low)*Math.exp(-t*12)+.1*n*Math.exp(-t*5)*(Math.sin(t*143)**12);b[i]=attack*Math.max(0,Math.min(1,(1.12-t)/.12))*(bass+boom+crack);}return b;}
+const finalLetterChimeNotes=[[76,0,.53,.12,'sine'],[81,.10,.65,.11,'sine'],[84,.23,.85,.10,'sine'],[88,.39,.9,.075,'sine'],[93,.55,.95,.045,'sine']];
+
 const deliveryNotes = [
   [72, 0, .20, .16, 'sine'],
   [76, .09, .24, .14, 'triangle'],
@@ -21,6 +25,8 @@ const deliveryNotes = [
   [84, .28, .50, .12, 'sine'],
   [72, .28, .42, .06, 'sine'],
 ];
+
+const finalVictoryNotes = [[62, 0, 0.36, 0.12, "triangle"], [74, 0, 0.36, 0.045, "sine"], [65, 0.32, 0.36, 0.12, "triangle"], [77, 0.32, 0.36, 0.045, "sine"], [69, 0.64, 0.4, 0.12, "triangle"], [81, 0.64, 0.4, 0.045, "sine"], [74, 0.96, 0.62, 0.12, "triangle"], [86, 0.96, 0.62, 0.045, "sine"], [72, 1.65, 0.35, 0.12, "triangle"], [84, 1.65, 0.35, 0.045, "sine"], [69, 1.97, 0.35, 0.12, "triangle"], [81, 1.97, 0.35, 0.045, "sine"], [73, 2.29, 0.43, 0.12, "triangle"], [85, 2.29, 0.43, 0.045, "sine"], [74, 2.76, 1.5, 0.12, "triangle"], [86, 2.76, 1.5, 0.045, "sine"], [38, 0, 0.65, 0.06, "triangle"], [50, 0, 0.65, 0.06, "triangle"], [57, 0, 0.65, 0.06, "triangle"], [34, 0.96, 0.65, 0.06, "triangle"], [53, 0.96, 0.65, 0.06, "triangle"], [58, 0.96, 0.65, 0.06, "triangle"], [43, 1.65, 0.65, 0.06, "triangle"], [55, 1.65, 0.65, 0.06, "triangle"], [60, 1.65, 0.65, 0.06, "triangle"], [45, 2.29, 0.65, 0.06, "triangle"], [57, 2.29, 0.65, 0.06, "triangle"], [61, 2.29, 0.65, 0.06, "triangle"], [38, 2.76, 1.4, 0.06, "triangle"], [54, 2.76, 1.4, 0.06, "triangle"], [57, 2.76, 1.4, 0.06, "triangle"], [62, 2.76, 1.4, 0.06, "triangle"]];
 
 const hitNotes = [
   [49, 0, .12, .21, 'triangle'],
@@ -198,6 +204,9 @@ const music = (() => {
     play, stop, unlock, toggle, slip, portal, raceEngines, raceCrash:()=>{if(native){send("raceCrash");return;}if(muted||!context)return;const samples=raceCrashSamples(context.sampleRate),buffer=context.createBuffer(1,samples.length,context.sampleRate);buffer.copyToChannel(samples,0);const source=context.createBufferSource();source.buffer=buffer;source.connect(master);source.start();}, raceSkid:()=>{if(native){send('raceSkid');return;}if(muted||!context)return;const samples=raceSkidSamples(context.sampleRate),buffer=context.createBuffer(1,samples.length,context.sampleRate);buffer.copyToChannel(samples,0);const source=context.createBufferSource();source.buffer=buffer;source.connect(master);source.start();}, raceBeep:()=>cue('raceBeep',raceBeepNotes),raceGo:()=>cue('raceGo',raceGoNotes),
     pop: () => {if(native){send('pop');return;}if(muted||!context||context.state!=='running')return;const samples=popSamples(context.sampleRate);const buffer=context.createBuffer(1,samples.length,context.sampleRate);buffer.copyToChannel(samples,0);const source=context.createBufferSource();source.buffer=buffer;source.connect(master);source.start();},
     delivery: () => cue('delivery', deliveryNotes),
+    bossExplosion:()=>{if(native){send('bossExplosion');return;}if(muted||!context||context.state!=='running')return;const samples=bossExplosionSamples(context.sampleRate),buffer=context.createBuffer(1,samples.length,context.sampleRate);buffer.copyToChannel(samples,0);const source=context.createBufferSource();source.buffer=buffer;source.connect(master);source.start();},
+    finalLetterChime:()=>cue('finalLetterChime',finalLetterChimeNotes),
+    finalVictory: () => cue('finalVictory', finalVictoryNotes),
     invasionHit: () => {if(native){send('invasionHit');return;}if(muted||!context||context.state!=='running')return;const samples=invasionHitSamples(context.sampleRate);const buffer=context.createBuffer(1,samples.length,context.sampleRate);buffer.copyToChannel(samples,0);const source=context.createBufferSource();source.buffer=buffer;source.connect(master);source.start();},
     hit: () => cue('hit', hitNotes),
     pickup: () => cue('pickup', pickupNotes),

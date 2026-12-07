@@ -37,6 +37,9 @@ export default function App() {
   const menuTheme = useAudioPlayer(require('./generated/route-5.wav'));
   const wallTheme = useAudioPlayer(require('./generated/route-6.wav'));
   const invasionTheme = useAudioPlayer(require('./generated/route-7.wav'));
+  const playBossExplosion = useGameCue(require('./generated/boss-explosion.wav'), configured, muted);
+  const playFinalLetterChime = useGameCue(require('./generated/final-letter-chime.wav'), configured, muted);
+  const playFinalVictory = useGameCue(require('./generated/final-victory.wav'), configured, muted);
   const playDelivery = useGameCue(require('./generated/delivery.wav'), configured, muted);
   const playInvasionHit = useGameCue(require('./generated/invasion-hit.wav'), configured, muted);
   const playHit = useGameCue(require('./generated/hit.wav'), configured, muted);
@@ -129,6 +132,9 @@ export default function App() {
     if(command?.type==='raceGo')raceGo();
     if(command?.type==='raceCrash')raceCrash();
     if(command?.type==='raceSkid')raceSkid();
+    if (command?.type === 'bossExplosion') playBossExplosion();
+    if (command?.type === 'finalLetterChime') playFinalLetterChime();
+    if (command?.type === 'finalVictory') playFinalVictory();
     if (command?.type === 'delivery') playDelivery();
     if (command?.type === 'invasionHit') playInvasionHit();
     if (command?.type === 'hit') playHit();

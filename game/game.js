@@ -31,6 +31,7 @@ const joystick = document.querySelector('#joystick');
 let stick = null;
 const status = document.querySelector('#status');
 
+const mailboxArt=new Image();mailboxArt.src='./assets/mailbox.png';
 const art = new Image();
 art.src = './assets/original.png';
 const routeArt = new Image();
@@ -293,7 +294,7 @@ function spawn(atCellar) {
 
 function startRun(index = 0, carriedScore = 0) {
   if(index===17){startMailBoss(carriedScore);return;}
-  panel.classList.remove("race-title","race-finish","race-win","race-lose");canvas.closest("main").classList.remove("race-mode");
+  panel.classList.remove("race-title","race-finish","race-win","race-lose","campaign-victory");canvas.closest("main").classList.remove("race-mode");
   if(mode==='race'||mode==='raceDone')resetRaceControls();
   mazeControls(false);
   levelIndex = index;
@@ -868,7 +869,7 @@ function drawMaze(){
  const center=(x,y)=>[mazeLeft+(x+.5)*mazeCell,mazeTop+(y+.5)*mazeCell];
  const [mx,my]=center(...mazeExit);
  ctx.save();ctx.shadowColor='#ffbc63';ctx.shadowBlur=maze.letters.size?5:22;ctx.globalAlpha=maze.letters.size?.82:1;
- ctx.drawImage(art,584,438,75,115,mx-12,my-18,24,36);ctx.restore();
+ ctx.drawImage(mailboxArt,mx-12,my-18,24,36);ctx.restore();
  if(!maze.letters.size&&!maze.letter){ctx.strokeStyle='#ffdfa0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(mx,my,16+2*Math.sin(maze.elapsed*6),0,Math.PI*2);ctx.stroke();}
  maze.enemies.forEach((e,i)=>{if(e.wait>0)return;const [x,y]=center(...mazePos(e));const f=enemyFrames[e.type][Number(Math.sin(maze.elapsed*9+i)>.35)];ctx.save();ctx.translate(x,y);ctx.scale(e.dir?.[0]===-1?-1:1,1);if(maze.power){ctx.globalAlpha=.65;ctx.shadowColor='#7deaff';ctx.shadowBlur=10;}const w=e.type==='bat'?42:36,h=e.type==='wisp'?39:32;ctx.drawImage(enemyArt,...f.source,-w/2,-h/2,w,h);ctx.restore();});
  const [px,py]=center(...mazePos(maze.p));drawSpectralTrail(.72);ctx.save();ctx.translate(px,py);ctx.scale(maze.p.dir?.[0]===-1?-1:1,1);ctx.globalAlpha=maze.invuln>0&&Math.sin(maze.elapsed*24)>0?.45:1;ctx.shadowColor=maze.power?'#7deaff':'#c4a3ff';ctx.shadowBlur=maze.power?15:5;ctx.drawImage(ghost,-22,-20,44,40);ctx.restore();
@@ -1080,7 +1081,7 @@ function raceContact(oldD,oldX,d,x,o,depth,width){let lo=0,hi=1;for(const [start
 
 let race;
 function resetRaceControls(){canvas.closest('main').classList.remove('race-mode');if(race)race.gasPointer=null;invasionControls(false);clearInput();}
-function startRace(carried=0){resetRaceControls();mazeControls(false);clearInput();score=carried;panel.classList.remove("race-title","race-finish","race-win","race-lose");race={warningSecond:6,treeCooldown:0,entry:carried,x:0,d:0,t:0,mail:0,ready:3,light:3,items:[],slow:0,speed:0,gasPointer:null,bump:0,kick:0,skid:0,skidDir:0,mailFlash:0,mailPopupText:'',mailPopupT:0};for(let i=0,z=160;i<36;i++,z+=260+Math.random()*65){race.items.push({z,x:[-.55,.45,0,.65,-.35,.1][Math.floor(Math.random()*6)],kind:'mail',taken:false});}for(let z=330+Math.random()*180;z<11500;z+=330+Math.random()*500){if(race.items.some(o=>Math.abs(o.z-z)<55))continue;race.items.push({z,x:Math.random()*1.4-.7,kind:'oil',taken:false,shape:Array.from({length:15},(_,i)=>{const a=i*Math.PI*2/15,k=.58+Math.random()*.5;return [Math.cos(a)*43*k,Math.sin(a)*14*k-3];})});}race.rivals=['pumpkin','bone','gargoyle','raven','vampire','frankenstein','mummy'].map((driver,i)=>({driver,z:35+Math.floor(i/2)*34,x:[-.57,.57,-.57,.57,-.57,.57,0][i],speed:[162,181,190,183,194,155,171][i],phase:i*1.7,agility:[.24,.32,.12,.43,.35,.10,.39][i],frequency:[1.5,1.7,1.1,2.2,1.8,.9,2.5][i],mass:[1,1,1.4, .8,1,1.6,.9][i]}));race.items=race.items.filter(o=>o.kind!=='rival');health=3;mode='race';canvas.closest('main').classList.add('race-mode');panel.hidden=true;document.querySelector('#dispatch').hidden=true;objective.hidden=true;thumbZone.hidden=true;invasionControls(true);musicButton.hidden=true;document.querySelector('#route-menu').hidden=true;shootButton.hidden=true;shootButton.style.setProperty('display','none');music.stop();music.unlock();music.raceBeep();}
+function startRace(carried=0){resetRaceControls();mazeControls(false);clearInput();score=carried;panel.classList.remove("race-title","race-finish","race-win","race-lose","campaign-victory");race={warningSecond:6,treeCooldown:0,entry:carried,x:0,d:0,t:0,mail:0,ready:3,light:3,items:[],slow:0,speed:0,gasPointer:null,bump:0,kick:0,skid:0,skidDir:0,mailFlash:0,mailPopupText:'',mailPopupT:0};for(let i=0,z=160;i<36;i++,z+=260+Math.random()*65){race.items.push({z,x:[-.55,.45,0,.65,-.35,.1][Math.floor(Math.random()*6)],kind:'mail',taken:false});}for(let z=330+Math.random()*180;z<11500;z+=330+Math.random()*500){if(race.items.some(o=>Math.abs(o.z-z)<55))continue;race.items.push({z,x:Math.random()*1.4-.7,kind:'oil',taken:false,shape:Array.from({length:15},(_,i)=>{const a=i*Math.PI*2/15,k=.58+Math.random()*.5;return [Math.cos(a)*43*k,Math.sin(a)*14*k-3];})});}race.rivals=['pumpkin','bone','gargoyle','raven','vampire','frankenstein','mummy'].map((driver,i)=>({driver,z:35+Math.floor(i/2)*34,x:[-.57,.57,-.57,.57,-.57,.57,0][i],speed:[162,181,190,183,194,155,171][i],phase:i*1.7,agility:[.24,.32,.12,.43,.35,.10,.39][i],frequency:[1.5,1.7,1.1,2.2,1.8,.9,2.5][i],mass:[1,1,1.4, .8,1,1.6,.9][i]}));race.items=race.items.filter(o=>o.kind!=='rival');health=3;mode='race';canvas.closest('main').classList.add('race-mode');panel.hidden=true;document.querySelector('#dispatch').hidden=true;objective.hidden=true;thumbZone.hidden=true;invasionControls(true);musicButton.hidden=true;document.querySelector('#route-menu').hidden=true;shootButton.hidden=true;shootButton.style.setProperty('display','none');music.stop();music.unlock();music.raceBeep();}
 function endRace(won){resetRaceControls();musicButton.hidden=true;document.querySelector('#route-menu').hidden=true;music.stop();if(won){score+=500;showRaceFinish();music.delivery();}else{showRaceFinish(false);}mode='raceDone';canvas.closest('main').classList.add('race-mode');}
 function tickRace(dt){
  const r=race, gas=r.gasPointer!==null||held.has('gas');
@@ -1154,7 +1155,7 @@ function bossDamage(){if(invulnerable>0||phase>0||mailBoss.hp<=0)return;health--
 function tickMailBoss(dt){const b=mailBoss,p=player;if(!b)return;time+=dt;b.clock+=dt;shotDelay=Math.max(0,shotDelay-dt);invulnerable=Math.max(0,invulnerable-dt);cooldown=Math.max(0,cooldown-dt);if(phase>0)setPhase(phase-dt);jumpBuffer-=dt;b.flash=Math.max(0,b.flash-dt);b.shake=Math.max(0,b.shake-dt);
  if(b.hp<=0&&b.destruction<6){advanceBossDestruction(b,dt);return;}
  const dir=Number(held.has('right'))-Number(held.has('left'))||stick?.direction||thumb?.direction||0;if(dir)p.facing=Math.sign(dir);p.x=Math.max(30,Math.min(b.hp>0?345:546,p.x+dir*225*dt));if(jumpBuffer>0&&p.grounded){p.vy=-485;p.grounded=false;jumpBuffer=0;}p.vy+=1050*dt;p.y=Math.min(645,p.y+p.vy*dt);if(p.y>=645){p.vy=0;p.grounded=true;}
- if(b.hp<=0){if(b.destruction<6){advanceBossDestruction(b,dt);return;}if(b.letter&&Math.hypot(p.x-288,p.y-36-590)<48){b.letter=false;collected.add(0);score+=100;music.pickup();}if(collected.size&&p.x>485){score+=500;showBossVictory();music.delivery();}return;}
+ if(b.hp<=0){if(b.destruction<6){advanceBossDestruction(b,dt);return;}if(b.letter&&Math.hypot(p.x-288,p.y-36-590)<48){b.letter=false;collected.add(0);score+=100;music.pickup();}if(collected.size&&p.x>485){score+=500;showBossVictory();}return;}
  b.x=380+Math.sin(b.clock*[0,.8,1.35,2.1][b.phase])*[0,18,25,32][b.phase];b.t-=dt;
  if(b.t<=0){if(b.state==='warning'){b.state='attack';b.t=[0,.55,.46,.38][b.phase];b.hit=false;music.raceCrash();b.shake=.30;if(b.attack%3===1){for(let i=0;i<b.phase+2;i++)b.projectiles.push({x:b.x-70,y:455,vx:-170-i*55-b.phase*18,vy:-160-i*35});}else {b.projectiles.push({x:b.x-110,y:625,vx:-260-b.phase*45,vy:0,wave:true});if(b.phase===3)b.projectiles.push({x:b.x-70,y:445,vx:-155,vy:-200});}}else if(b.state==='attack'){b.state='open';b.t=[0,2.1,1.85,1.6][b.phase];}else if(b.state==='open'){b.state='warning';b.attack++;b.t=[0,1.28,1.02,.78][b.phase];}}
  for(const q of b.projectiles){q.x+=q.vx*dt;q.y+=q.vy*dt;if(!q.wave)q.vy+=300*dt;if(Math.abs(q.x-p.x)<30&&Math.abs(q.y-(p.y-25))<32){bossDamage();q.dead=true;}}b.projectiles=b.projectiles.filter(q=>!q.dead&&q.x>-50&&q.y<720);
@@ -1165,10 +1166,10 @@ function beginBossDestruction(b){
 }
 function advanceBossDestruction(b,dt){
  const previous=b.destruction;b.destruction=Math.min(6,previous+dt);
- if(!b.burst&&b.destruction>=2.15){b.burst=true;b.shake=.3;music.stop();music.raceCrash();
+ if(!b.burst&&b.destruction>=2.15){b.burst=true;b.shake=.3;music.stop();music.bossExplosion();
   for(let i=0;i<110;i++){const a=Math.random()*Math.PI*2,v=70+Math.random()*350;b.fragments.push({x:b.x+(Math.random()-.5)*190,y:440+(Math.random()-.5)*160,vx:Math.cos(a)*v,vy:Math.sin(a)*v-90,rot:Math.random()*6,spin:(Math.random()-.5)*9,kind:i%5,size:7+Math.random()*16});}}
  for(const f of b.fragments){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=165*dt;f.rot+=f.spin*dt;}
- if(previous<3.3&&b.destruction>=3.3)music.delivery();
+ if(previous<3.3&&b.destruction>=3.3)music.finalLetterChime();
  if(b.destruction>=6){b.letter=true;b.fragments=[];clearInput();}
 }
 function drawBossDestruction(b){
@@ -1183,7 +1184,7 @@ function drawMailBoss(){const b=mailBoss;if(!b)return;ctx.save();ctx.drawImage(r
  // Separate clipped regions of the original artwork pivot independently, retaining its exact detail.
  function piece(sx,sy,sw,sh,px,py,rot,dy=0){ctx.save();ctx.translate(x+px*w,y+py*h+dy);ctx.rotate(rot+(b.hp<=0?collapse*(px-.5)*1.1:0));if(b.flash>0||(b.hp<=0&&Math.sin(b.destruction*22)>0)){ctx.shadowColor="#fff1b0";ctx.shadowBlur=20;ctx.filter="brightness(1.65) saturate(.65)";}ctx.drawImage(img,sx*img.width,sy*img.height,sw*img.width,sh*img.height,(sx-px)*w,(sy-py)*h,sw*w,sh*h);ctx.restore();}
  piece(.06,.70,.39,.30,.30,.72,stride,b.attack%3===2&&b.state==='warning'?-13*wind:0);piece(.45,.70,.43,.30,.62,.72,-stride);piece(.21,0,.57,.73,.50,.45,Math.sin(b.clock*2)*.012);piece(0,.30,.30,.43,.25,.34,-wind*.28);piece(.73,.31,.27,.48,.75,.34,wind*.28);if(b.phase===3){ctx.save();ctx.globalAlpha=.7+.2*Math.sin(b.clock*9);ctx.shadowColor='#ff392d';ctx.shadowBlur=15;ctx.fillStyle='#ff5738';for(const [ex,ey] of [[.375,.205],[.445,.173]]){ctx.beginPath();ctx.ellipse(x+ex*w,y+ey*h,5,4,0,0,Math.PI*2);ctx.fill();}ctx.restore();}ctx.save();ctx.globalAlpha=b.state==='open'?.85:.16;ctx.shadowColor='#ffc94b';ctx.shadowBlur=24;ctx.strokeStyle=b.phase===3?'#ff5948':'#ffe8a0';ctx.lineWidth=3;ctx.beginPath();ctx.arc(b.x-24,460,23+Math.sin(b.clock*7)*3,0,Math.PI*2);ctx.stroke();ctx.restore();}
- else {if(b.destruction<6)drawBossDestruction(b);else{if(b.letter){ctx.save();ctx.shadowColor='#ffcf65';ctx.shadowBlur=22;envelope(288,590+Math.sin(b.clock*5)*5);ctx.restore();}ctx.drawImage(art,584,438,75,115,490,530,75,115);}}
+ else {if(b.destruction<6)drawBossDestruction(b);else{if(b.letter){ctx.save();ctx.shadowColor='#ffcf65';ctx.shadowBlur=22;envelope(288,590+Math.sin(b.clock*5)*5);ctx.restore();}ctx.drawImage(mailboxArt,490,530,75,115);}}
  for(const q of b.projectiles){if(q.wave){ctx.fillStyle='#d9a2ff';ctx.fillRect(q.x-18,q.y-8,36,16);}else envelope(q.x,q.y);}for(const q of b.shots){ctx.fillStyle='#f1d2ff';ctx.shadowColor='#ad73ff';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(q.x,q.y,7,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;}
  ctx.save();ctx.translate(player.x,player.y-36);ctx.scale(player.facing,1);ctx.globalAlpha=phase>0?.5:invulnerable>0&&Math.sin(time*25)>0?.4:1;ctx.drawImage(ghost,-36,-36,72,72);ctx.restore();ctx.restore();drawPlatformHUD();ctx.save();ctx.fillStyle='#1a1129e8';ctx.strokeStyle='#e4b77c';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(95,106,386,60,10);ctx.fill();ctx.stroke();fitWrite('THE UNDELIVERABLE',288,128,20,350,12,'#ffdf9b');for(let i=0;i<12;i++){ctx.fillStyle=i<b.hp?'#c94a65':'#443047';ctx.fillRect(110+i*30,139,26,13);}ctx.restore();fitWrite(b.hp===0?(b.destruction<6?'THE UNDELIVERABLE FALLS':b.letter?'Recover the last letter!':'Deliver the last letter!'):b.state==='open'?'STRIKE THE WAX SEAL!':b.state==='warning'?['GROUND SLAM — JUMP!','MAIL TOSS — DODGE!','STOMP — JUMP!'][b.attack%3]:'Dodge!',288,220,19,500,12,'#fff0cc');}
 
@@ -1284,7 +1285,7 @@ function draw() {
   if(guardian&&guardian.hp>0){const g=guardian;ctx.save();ctx.shadowColor=g.state==='open'?'#a4e8ff':'#b886fa';ctx.shadowBlur=14;ctx.translate(g.position,g.y);ctx.scale(player.x<g.position?1:-1,1);drawGargoyle(-52,-51,104,102,g.state==='open'||g.state==='idle'?0:Math.sin(g.clock*(18+(3-g.hp)*5))*(g.state==='attack'?.65:1));ctx.restore();write(g.state==='open'?'STRIKE NOW':g.state==='warning'?'!':'GUARDIAN',g.position,g.y-65,16);for(let i=0;i<3;i++){ctx.globalAlpha=i<g.hp?1:.25;ctx.drawImage(hudArt.heart,g.position-30+i*20,g.y-92,18,19);}ctx.globalAlpha=1;for(const q of g.shots){ctx.save();ctx.shadowColor='#bf86ff';ctx.shadowBlur=12;ctx.fillStyle='#d8afff';ctx.beginPath();ctx.arc(q.x,q.y,8,0,Math.PI*2);ctx.fill();ctx.restore();}}
   enemies.forEach(enemy => { if (!enemy.defeated) drawEnemy(enemy); });
   mail.forEach((letter,i)=>{if(!collected.has(i))envelope(letter.x,letter.y+Math.sin(time*4+i)*5);});
-  ctx.drawImage(art,584,438,75,115,level.mailbox-38,374,75,115);
+  ctx.drawImage(mailboxArt,level.mailbox-38,374,75,115);
   write('MAILBOX',level.mailbox,353,18);
   if (levelIndex === 0 && time < batHintUntil && player.x < 660 && !enemies[0].defeated) write('Jump onto the bat',465,366,19);
   else if (levelIndex === 0 && player.x >= 660) batHintUntil = 0;
@@ -1347,8 +1348,10 @@ function showRaceIntro(carried=0){
 }
 function showBossVictory(){
  showRaceFinish(true);
+ panel.classList.add('campaign-victory');
  heading.textContent='Final Delivery Complete';
- instructions.textContent='All routes completed · Final letter delivered · Score '+score.toLocaleString();
+ instructions.textContent='23 stages completed · Final letter delivered · Score '+score.toLocaleString()+' · Every letter has found its home.';
+ music.finalVictory();
  start.textContent='BACK TO DISPATCH';start.onclick=openDispatch;
  objective.hidden=true;musicButton.hidden=true;document.querySelector('#route-menu').hidden=true;shootButton.hidden=true;
  status.value='The Undeliverable defeated. All routes completed.';
@@ -1358,7 +1361,7 @@ function showRaceFinish(won=true) {
   setPhase(0);
   music.stop();
   const kicker=document.querySelector('.race-kicker'); if(kicker) kicker.textContent=won?'VICTORY!':'DELIVERY MISSED';
-  panel.classList.remove('race-win','race-lose');
+  panel.classList.remove('race-win','race-lose','campaign-victory');
   panel.classList.add('race-title','race-finish', won ? 'race-win' : 'race-lose');
   heading.textContent=won?'Special Delivery Complete':'Dead Fast Delivery';
   if(won && typeof panel.appendChild==='function' && typeof document.createElement==='function'){
@@ -1388,7 +1391,7 @@ function showRaceFinish(won=true) {
   status.value = won?'Special delivery complete':'Delivery missed';
 }
 function openDispatch() {
-  panel.classList.remove("race-title","race-finish","race-win","race-lose");canvas.closest("main").classList.remove("race-mode");
+  panel.classList.remove("race-title","race-finish","race-win","race-lose","campaign-victory");canvas.closest("main").classList.remove("race-mode");
   if(mode==='race'||mode==='raceDone')resetRaceControls();
   mode = 'title';
   mazeControls(false);
@@ -1539,7 +1542,7 @@ musicButton.addEventListener('click', () => {
   musicButton.setAttribute('aria-label', muted ? 'Sound off' : 'Sound on');
   musicButton.setAttribute('aria-pressed', String(muted));
 });
-Promise.all([...Object.values(raceArt).map(a=>a.decode()),mailBossArt.decode(),realmArt.decode(),railwayArt.decode(),chapterFiveArt.decode(),gargoyleArt.decode(),chandelierArt.decode(),skullArt.decode(),pangBG.decode(),pangGhost.decode(),art.decode(), routeArt.decode(), newWorldArt.decode(), chapterThreeArt.decode(), chapterFourArt.decode(), enemyArt.decode(), invasionBG.decode(),invasionGhost.decode(),...Object.values(hudArt).map(img=>img.decode())]).then(()=>{
+Promise.all([...Object.values(raceArt).map(a=>a.decode()),mailboxArt.decode(),mailBossArt.decode(),realmArt.decode(),railwayArt.decode(),chapterFiveArt.decode(),gargoyleArt.decode(),chandelierArt.decode(),skullArt.decode(),pangBG.decode(),pangGhost.decode(),art.decode(), routeArt.decode(), newWorldArt.decode(), chapterThreeArt.decode(), chapterFourArt.decode(), enemyArt.decode(), invasionBG.decode(),invasionGhost.decode(),...Object.values(hudArt).map(img=>img.decode())]).then(()=>{
   prepareArt();
   start.disabled=false;
   music.play(4);

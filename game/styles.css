@@ -175,3 +175,9 @@ radial-gradient(circle at 50% 20%,#ffffff 0 2px,transparent 3px);}
 .race-win #heading::before{width:44cqw;height:38cqw;margin:0 auto 3cqw;}
 .race-win #start{order:3;width:78%;padding:3.5cqw 2cqw;font-size:5.5cqw;line-height:1.15;margin-top:2cqw;}
 .race-win #instructions{order:4;width:100%;font-size:3.6cqw;line-height:1.4;overflow-wrap:anywhere;margin-top:2cqw;}
+
+/* Campaign finale: reuse the approved responsive trophy and confetti layout. */
+.panel.campaign-victory.race-win{background:radial-gradient(ellipse at 50% 31%,#674589e8,#201330f5 52%,#100a20fa 90%)!important;gap:2.4cqw!important;}
+.campaign-victory #heading{font-size:7cqw;}
+.campaign-victory #heading::before{width:48cqw;height:41cqw;max-width:none;max-height:none;}
+.campaign-victory #instructions{font-size:3.5cqw;line-height:1.45;}

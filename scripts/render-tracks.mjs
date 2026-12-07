@@ -2,7 +2,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 
 const source = await readFile(new URL('../game/music.js', import.meta.url), 'utf8');
-const { songs, deliveryNotes, hitNotes, pickupNotes, defeatNotes, orbNotes, shotNotes, slipLoop, portalSamples, popSamples, invasionHitSamples, mazeDefeatNotes, raceBeepNotes, raceGoNotes, raceCrashSamples, raceSkidSamples, engineSamples } = runInNewContext(source.slice(0, source.indexOf('const music =')) + '\n({ songs, deliveryNotes, hitNotes, pickupNotes, defeatNotes, orbNotes, shotNotes, slipLoop, portalSamples, popSamples, invasionHitSamples, mazeDefeatNotes, raceBeepNotes, raceGoNotes, raceCrashSamples, raceSkidSamples, engineSamples })');
+const { songs, bossExplosionSamples, finalLetterChimeNotes, finalVictoryNotes, deliveryNotes, hitNotes, pickupNotes, defeatNotes, orbNotes, shotNotes, slipLoop, portalSamples, popSamples, invasionHitSamples, mazeDefeatNotes, raceBeepNotes, raceGoNotes, raceCrashSamples, raceSkidSamples, engineSamples } = runInNewContext(source.slice(0, source.indexOf('const music =')) + '\n({ songs, bossExplosionSamples, finalLetterChimeNotes, finalVictoryNotes, deliveryNotes, hitNotes, pickupNotes, defeatNotes, orbNotes, shotNotes, slipLoop, portalSamples, popSamples, invasionHitSamples, mazeDefeatNotes, raceBeepNotes, raceGoNotes, raceCrashSamples, raceSkidSamples, engineSamples })');
 const folder = new URL('../generated/', import.meta.url);
 await mkdir(folder, { recursive: true });
 const rate = 22050;
@@ -41,7 +41,7 @@ for (const [index, song] of songs.entries()) {
   await writeWav('route-' + (index + 1) + '.wav', buffer);
 }
 for (const [filename, notes, length] of [
-  ['delivery.wav', deliveryNotes, .85], ['hit.wav', hitNotes, .3],
+  ['final-letter-chime.wav', finalLetterChimeNotes, 1.55], ['final-victory.wav', finalVictoryNotes, 4.6], ['delivery.wav', deliveryNotes, .85], ['hit.wav', hitNotes, .3],
   ['pickup.wav', pickupNotes, .28], ['defeat.wav', defeatNotes, .35],
   ['maze-defeat.wav', mazeDefeatNotes, .42], ['orb.wav', orbNotes, .51], ['shot.wav', shotNotes, .11],
 ]) {
@@ -72,3 +72,5 @@ await writeWav("race-skid.wav",raceSkidSamples(rate));
 
 // Preserve the selected original soundtrack byte-for-byte.
 await writeFile(new URL('spooky-jazz.wav', folder), await readFile(new URL('../game/spooky-jazz.wav', import.meta.url)));
+
+await writeWav("boss-explosion.wav",bossExplosionSamples(rate));
