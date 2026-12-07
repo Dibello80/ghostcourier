@@ -8,8 +8,8 @@ const [index, css, music, gameplay, original, routes, enemies, worlds, chapterTh
 ]);
 
 const images = { original, routes, enemies, 'rooftop-worlds': worlds, 'chapter-three-worlds': chapterThreeWorlds, 'maze-banner': mazeBanner, 'maze-stone': mazeStone, 'wall-banner': wallBanner };
-for(const name of ['mailbox','mail-boss','shattered-realm','midnight-railway','race-player','race-bat','race-bone','race-road','race-pumpkin','race-raven','race-gargoyle','race-lamp','race-grave','race-sky','race-vampire','race-frankenstein','race-mummy','gargoyle','chandelier','spectral-skull','chapter-five-worlds','chapter-four-worlds','hud-heart','hud-envelope','hud-center','hud-side','invasion-bg','invasion-ghost','pang-bg','pang-ghost','pang-crow']) images[name]=await read('assets/'+name+'.png');
-const inlineGame = gameplay.replace(/\.\/assets\/(mailbox|mail-boss|shattered-realm|midnight-railway|race-player|race-bat|race-bone|race-road|race-pumpkin|race-raven|race-gargoyle|race-lamp|race-grave|race-sky|race-vampire|race-frankenstein|race-mummy|gargoyle|chandelier|spectral-skull|original|routes|enemies|rooftop-worlds|chapter-three-worlds|chapter-five-worlds|chapter-four-worlds|maze-banner|maze-stone|wall-banner|hud-heart|hud-envelope|hud-center|hud-side|invasion-bg|invasion-ghost|pang-bg|pang-ghost|pang-crow)\.png/g,
+for(const name of ['last-shift','last-shift-rock','mailbox','mail-boss','shattered-realm','midnight-railway','race-player','race-bat','race-bone','race-road','race-pumpkin','race-raven','race-gargoyle','race-lamp','race-grave','race-sky','race-vampire','race-frankenstein','race-mummy','gargoyle','chandelier','spectral-skull','chapter-five-worlds','chapter-four-worlds','hud-heart','hud-envelope','hud-center','hud-side','invasion-bg','invasion-ghost','pang-bg','pang-ghost','pang-crow']) images[name]=await read('assets/'+name+'.png');
+const inlineGame = gameplay.replace(/\.\/assets\/(last-shift|last-shift-rock|mailbox|mail-boss|shattered-realm|midnight-railway|race-player|race-bat|race-bone|race-road|race-pumpkin|race-raven|race-gargoyle|race-lamp|race-grave|race-sky|race-vampire|race-frankenstein|race-mummy|gargoyle|chandelier|spectral-skull|original|routes|enemies|rooftop-worlds|chapter-three-worlds|chapter-five-worlds|chapter-four-worlds|maze-banner|maze-stone|wall-banner|hud-heart|hud-envelope|hud-center|hud-side|invasion-bg|invasion-ghost|pang-bg|pang-ghost|pang-crow)\.png/g,
   (_, name) => 'data:image/png;base64,' + images[name].toString('base64'));
 
 const inlineScript = (html, name, script) => html.replace(
@@ -23,3 +23,6 @@ if (html.includes('<script src=') || html.includes('./assets/')) throw new Error
 
 await mkdir(new URL('generated/', root), { recursive: true });
 await writeFile(new URL('generated/game.js', root), 'export default ' + JSON.stringify(html) + ';\n');
+
+// Export the exact same mix settings used by the browser for native playback.
+await writeFile(new URL("generated/audio-mix.js", root), music.slice(0, music.indexOf("const songs")) + "\nexport { routeMix, cueMix };\n");

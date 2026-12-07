@@ -293,6 +293,7 @@ function spawn(atCellar) {
 }
 
 function startRun(index = 0, carriedScore = 0) {
+  activeStage=String(index);replayEntry=carriedScore;
   if(index===17){startMailBoss(carriedScore);return;}
   panel.classList.remove("race-title","race-finish","race-win","race-lose","campaign-victory");canvas.closest("main").classList.remove("race-mode");
   if(mode==='race'||mode==='raceDone')resetRaceControls();
@@ -588,6 +589,9 @@ function tick(dt) {
       return;
     }
     score += 500;
+    recordStage(String(levelIndex));
+    if(playMode==='replay'){showResult('Mail delivered!',level.name+' · Score '+score.toLocaleString(),'BACK TO SELECTION',returnToReplayPicker);music.delivery();return;}
+    if(playMode==='campaign'&&![2,5,8,11,14].includes(levelIndex)){showResult('Mail delivered!',level.name+' · +500 delivery points · Score '+score.toLocaleString(),'NEXT LEVEL',resumeCampaign);music.delivery();return;}
     const lastLevel = levelIndex === levels.length - 1;
     if(levelIndex === 2){
       testing = false; // Route 3 always leads into the special stage, even from testing.
@@ -720,7 +724,7 @@ function mazeIntroControls(hidden){
  document.querySelector('#route-menu').hidden=hidden;
  canvas.closest('main').classList.toggle('portal-intro',hidden);
 }
-function startMaze(carriedScore=0){
+function startMaze(carriedScore=0){activeStage="maze";replayEntry=carriedScore;
  mazeEntry=carriedScore; score=carriedScore; health=3;
  const letters=new Set(), dots=new Set();
  mazeRows.forEach((row,y)=>[...row].forEach((c,x)=>{
@@ -774,6 +778,7 @@ function mazePos(a){
 function mazeNotice(text){maze.notice=text;maze.noticeTime=2;status.value=text;}
 function mazeFinish(won){
  if(won){
+  recordStage('maze');if(playMode==='replay'){mazeControls(false);showResult('Special delivery complete!','Score '+score.toLocaleString(),'BACK TO SELECTION',returnToReplayPicker);music.delivery();return;}
   mode='mazeReturn'; portalTime=0; music.stop(); music.delivery(); music.portal(); clearInput(); mazeSwipe=null;
   panel.hidden=true; objective.hidden=true; gamepad.hidden=true; thumbZone.hidden=true;
   mazeIntroControls(true); status.value='Special delivery complete. Returning to Level 4.';
@@ -883,7 +888,7 @@ function drawMaze(){
 let wall=null;
 const wallBounds={left:20,right:556,top:145,bottom:824,paddle:690};
 const wallClamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-function startWall(carried=0){
+function startWall(carried=0){activeStage="wall";replayEntry=carried;
  score=carried;health=3;clearInput();resetSpectralTrail();setPhase(0);setAmmo(0);
  const bricks=[];const mailSlots=new Set([1,7,22,42]);const foes={10:'wisp',13:'bat',16:'wisp',28:'hound',34:'hound'};
  for(let r=0;r<5;r++)for(let c=0;c<9;c++){
@@ -905,7 +910,7 @@ function wallHit(brick){
  if(brick.kind==='mail'){wall.mail++;music.orb();wall.notice='Mail recovered · '+wall.mail+' / 4';wall.noticeTime=1.8;}
  else if(brick.kind==='enemy')music.mazeDefeat();else music.defeat();
  for(let i=0;i<9;i++)wall.particles.push({x:brick.x+brick.w/2,y:brick.y+brick.h/2,vx:(Math.random()-.5)*180,vy:(Math.random()-.5)*150,life:.45,color:brick.kind==='mail'?'#ffd48a':'#b68af8'});
- if(mode==='wall'&&wall.mail===4){score+=500;mode='wallReturn';portalTime=0;music.stop();music.delivery();music.portal();mazeIntroControls(true);clearInput();status.value='All four letters recovered. Returning through the veil.';}
+ if(mode==='wall'&&wall.mail===4){score+=500;recordStage('wall');if(playMode==='replay'){mazeIntroControls(false);showResult('Special delivery complete!','Score '+score.toLocaleString(),'BACK TO SELECTION',returnToReplayPicker);music.delivery();return;}mode='wallReturn';portalTime=0;music.stop();music.delivery();music.portal();mazeIntroControls(true);clearInput();status.value='All four letters recovered. Returning through the veil.';}
 }
 function tickWall(dt){
  wall.elapsed+=dt;wall.noticeTime-=dt;
@@ -963,7 +968,7 @@ const invasionGhost=new Image(); invasionGhost.src='./assets/invasion-ghost.png'
 const invPatterns=[['...####...','..######..','.########.','##.####.##','##########','..##..##..','.##....##.'],['..#.....#..','...#...#...','..#######..','.##.###.##.','###########','#.#######.#','#.#.....#.#','...##.##...'],['...#####...','.#########.','###########','###.###.###','###########','..###.###..','..#.....#..']];
 const invColors=['#bc6dff','#42e8ff','#69ff78','#ffd451','#ff525b'];
 let invasion=null;
-function startInvasion(carried=0){
+function startInvasion(carried=0){activeStage="invasion";replayEntry=carried;
  score=carried;health=3;clearInput();setPhase(0);setAmmo(0);resetSpectralTrail();
  invasion={entry:carried,x:288,target:288,y:739,dir:1,shift:0,drop:0,elapsed:0,ready:1.2,fire:0,enemyFire:1.2,mail:0,shots:[],hostile:[],particles:[],pointer:null,invuln:0,foes:[]};
  for(let r=0;r<5;r++)for(let c=0;c<6;c++)invasion.foes.push({x:83+c*82,y:208+r*65,row:r,mail:[[1,0],[1,5],[3,3],[4,0]].some(([a,b])=>a===r&&b===c),alive:true});
@@ -971,7 +976,7 @@ function startInvasion(carried=0){
 }
 function invasionAim(e){const r=canvas.getBoundingClientRect();invasion.target=Math.max(42,Math.min(534,(e.clientX-r.left)*576/r.width));}
 function invasionControls(on){document.getElementById("gas-control").hidden=!(on&&mode==='race');shootButton.style.setProperty('display','');canvas.closest('main').classList.toggle('invasion-mode',on);gamepad.hidden=!on;shootButton.hidden=!on;shootButton.setAttribute('aria-label','Shoot');}
-function invasionEnd(won){invasionControls(false);clearInput();music.stop();if(won){score+=500;mode='invasionReturn';portalTime=0;mazeIntroControls(true);music.delivery();music.portal();return;}mode='invasionDone';heading.textContent='Out of hearts';instructions.textContent='Retry Phantom Invasion with three hearts.';start.textContent='Retry special level';start.onclick=()=>startInvasion(invasion.entry);panel.hidden=false;}
+function invasionEnd(won){invasionControls(false);clearInput();music.stop();if(won){score+=500;recordStage('invasion');if(playMode==='replay'){showResult('Special delivery complete!','Score '+score.toLocaleString(),'BACK TO SELECTION',returnToReplayPicker);music.delivery();return;}mode='invasionReturn';portalTime=0;mazeIntroControls(true);music.delivery();music.portal();return;}mode='invasionDone';heading.textContent='Out of hearts';instructions.textContent='Retry Phantom Invasion with three hearts.';start.textContent='Retry special level';start.onclick=()=>startInvasion(invasion.entry);panel.hidden=false;}
 function tickInvasion(dt){const v=invasion;v.elapsed+=dt;v.invuln=Math.max(0,v.invuln-dt);if(v.ready>0){v.ready-=dt;return;}
  const direction=stick?.direction||Number(held.has('right'))-Number(held.has('left'));v.x=Math.max(42,Math.min(534,v.x+direction*290*dt));
  const live=v.foes.filter(f=>f.alive);if(!live.length){invasionEnd(true);return;}
@@ -1012,12 +1017,12 @@ function pangReinforce(){
  if(!empty&&(v.mail<v.nextLetter+1||v.activeTime<[12,24][v.nextLetter]))return;
  v.bubbles.push(pangSpawn(v.nextLetter===0?2:1,1,v.nextLetter===0?-1:1));v.nextLetter++;
 }
-function startPang(carried=0){
+function startPang(carried=0){activeStage="pang";replayEntry=carried;
  score=carried;health=3;clearInput();setPhase(0);setAmmo(0);resetSpectralTrail();
  pang={entry:carried,x:288,facing:1,ready:1.5,mail:0,chain:null,elapsed:0,invuln:0,particles:[],activeTime:0,nextLetter:0,bubbles:[pangSpawn(1,0,1),pangSpawn(2,0,-1)]};
  mode='pangIntro';portalTime=0;mazeControls(false);mazeIntroControls(true);panel.hidden=true;objective.hidden=true;gamepad.hidden=thumbZone.hidden=true;document.querySelector('#dispatch').hidden=true;music.stop();music.portal();status.value='Special level IV: The Haunted Bubbles.';
 }
-function pangEnd(won){invasionControls(false);clearInput();music.stop();if(won){score+=500;mode='pangReturn';portalTime=0;mazeIntroControls(true);music.delivery();music.portal();return;}mode='pangDone';showResult('Out of hearts','Retry The Haunted Bubbles with three hearts.','Retry special level',()=>startPang(pang.entry));mode='pangDone';}
+function pangEnd(won){invasionControls(false);clearInput();music.stop();if(won){score+=500;recordStage('pang');if(playMode==='replay'){showResult('Special delivery complete!','Score '+score.toLocaleString(),'BACK TO SELECTION',returnToReplayPicker);music.delivery();return;}mode='pangReturn';portalTime=0;mazeIntroControls(true);music.delivery();music.portal();return;}mode='pangDone';showResult('Out of hearts','Retry The Haunted Bubbles with three hearts.','Retry special level',()=>startPang(pang.entry));mode='pangDone';}
 function popPang(b){
  const v=pang,index=v.bubbles.indexOf(b);if(mode!=='pang'||index<0)return;
  v.bubbles.splice(index,1);score+=30;music.pop();
@@ -1080,10 +1085,11 @@ function roadside(j,side){return {z:j*42,x:side*(1.25+(j%3)*.19),kind:j%4===0?'t
 function raceContact(oldD,oldX,d,x,o,depth,width){let lo=0,hi=1;for(const [start,delta,min,max] of [[oldD,d-oldD,o.z-depth,o.z+depth],[oldX,x-oldX,o.x-width,o.x+width]]){if(Math.abs(delta)<1e-9){if(start<min||start>max)return false;}else{const a=(min-start)/delta,b=(max-start)/delta;lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));}}return lo<=hi;}
 
 let race;
-function resetRaceControls(){canvas.closest('main').classList.remove('race-mode');if(race)race.gasPointer=null;invasionControls(false);clearInput();}
-function startRace(carried=0){resetRaceControls();mazeControls(false);clearInput();score=carried;panel.classList.remove("race-title","race-finish","race-win","race-lose","campaign-victory");race={warningSecond:6,treeCooldown:0,entry:carried,x:0,d:0,t:0,mail:0,ready:3,light:3,items:[],slow:0,speed:0,gasPointer:null,bump:0,kick:0,skid:0,skidDir:0,mailFlash:0,mailPopupText:'',mailPopupT:0};for(let i=0,z=160;i<36;i++,z+=260+Math.random()*65){race.items.push({z,x:[-.55,.45,0,.65,-.35,.1][Math.floor(Math.random()*6)],kind:'mail',taken:false});}for(let z=330+Math.random()*180;z<11500;z+=330+Math.random()*500){if(race.items.some(o=>Math.abs(o.z-z)<55))continue;race.items.push({z,x:Math.random()*1.4-.7,kind:'oil',taken:false,shape:Array.from({length:15},(_,i)=>{const a=i*Math.PI*2/15,k=.58+Math.random()*.5;return [Math.cos(a)*43*k,Math.sin(a)*14*k-3];})});}race.rivals=['pumpkin','bone','gargoyle','raven','vampire','frankenstein','mummy'].map((driver,i)=>({driver,z:35+Math.floor(i/2)*34,x:[-.57,.57,-.57,.57,-.57,.57,0][i],speed:[162,181,190,183,194,155,171][i],phase:i*1.7,agility:[.24,.32,.12,.43,.35,.10,.39][i],frequency:[1.5,1.7,1.1,2.2,1.8,.9,2.5][i],mass:[1,1,1.4, .8,1,1.6,.9][i]}));race.items=race.items.filter(o=>o.kind!=='rival');health=3;mode='race';canvas.closest('main').classList.add('race-mode');panel.hidden=true;document.querySelector('#dispatch').hidden=true;objective.hidden=true;thumbZone.hidden=true;invasionControls(true);musicButton.hidden=true;document.querySelector('#route-menu').hidden=true;shootButton.hidden=true;shootButton.style.setProperty('display','none');music.stop();music.unlock();music.raceBeep();}
-function endRace(won){resetRaceControls();musicButton.hidden=true;document.querySelector('#route-menu').hidden=true;music.stop();if(won){score+=500;showRaceFinish();music.delivery();}else{showRaceFinish(false);}mode='raceDone';canvas.closest('main').classList.add('race-mode');}
+function resetRaceControls(){document.querySelector('#race-pause').hidden=true;if(race)race.paused=false;canvas.closest('main').classList.remove('race-mode');if(race)race.gasPointer=null;invasionControls(false);clearInput();}
+function startRace(carried=0){activeStage="race";replayEntry=carried;resetRaceControls();mazeControls(false);clearInput();score=carried;panel.classList.remove("race-title","race-finish","race-win","race-lose","campaign-victory");race={warningSecond:6,treeCooldown:0,entry:carried,x:0,d:0,t:0,mail:0,ready:3,light:3,items:[],slow:0,speed:0,gasPointer:null,bump:0,kick:0,skid:0,skidDir:0,mailFlash:0,mailPopupText:'',mailPopupT:0};for(let i=0,z=160;i<36;i++,z+=260+Math.random()*65){race.items.push({z,x:[-.55,.45,0,.65,-.35,.1][Math.floor(Math.random()*6)],kind:'mail',taken:false});}for(let z=330+Math.random()*180;z<11500;z+=330+Math.random()*500){if(race.items.some(o=>Math.abs(o.z-z)<55))continue;race.items.push({z,x:Math.random()*1.4-.7,kind:'oil',taken:false,shape:Array.from({length:15},(_,i)=>{const a=i*Math.PI*2/15,k=.58+Math.random()*.5;return [Math.cos(a)*43*k,Math.sin(a)*14*k-3];})});}race.rivals=['pumpkin','bone','gargoyle','raven','vampire','frankenstein','mummy'].map((driver,i)=>({driver,z:35+Math.floor(i/2)*34,x:[-.57,.57,-.57,.57,-.57,.57,0][i],speed:[162,181,190,183,194,155,171][i],phase:i*1.7,agility:[.24,.32,.12,.43,.35,.10,.39][i],frequency:[1.5,1.7,1.1,2.2,1.8,.9,2.5][i],mass:[1,1,1.4, .8,1,1.6,.9][i]}));race.items=race.items.filter(o=>o.kind!=='rival');health=3;mode='race';canvas.closest('main').classList.add('race-mode');panel.hidden=true;document.querySelector('#dispatch').hidden=true;objective.hidden=true;thumbZone.hidden=true;invasionControls(true);musicButton.hidden=false;document.querySelector('#route-menu').hidden=false;shootButton.hidden=true;shootButton.style.setProperty('display','none');music.stop();music.unlock();music.raceBeep();}
+function endRace(won){resetRaceControls();musicButton.hidden=true;document.querySelector('#route-menu').hidden=true;music.stop();if(won){score+=500;recordStage('race');showRaceFinish();music.delivery();}else{showRaceFinish(false);}mode='raceDone';canvas.closest('main').classList.add('race-mode');}
 function tickRace(dt){
+ if(race.paused)return;
  const r=race, gas=r.gasPointer!==null||held.has('gas');
  if(r.ready>0){r.ready=Math.max(0,r.ready-dt);const light=Math.ceil(r.ready);if(light!==r.light){r.light=light;if(light)music.raceBeep();else{music.raceGo();music.play(7);}}return;}
  if(r.t>=RACE_TIME_LIMIT){endRace(false);return;}
@@ -1144,7 +1150,7 @@ plate(442,19,120,72);txt('SPEED',502,40,15,'#ffe4a2');txt(String(mph),502,69,35,
 
 // Level 18: dedicated single-screen boss encounter. All timings are simulation seconds.
 let mailBoss=null;
-function startMailBoss(carried){
+function startMailBoss(carried){activeStage="17";replayEntry=carried;
  panel.classList.remove('race-title','race-finish','race-win','race-lose');canvas.closest('main').classList.remove('race-mode');mazeControls(false);clearInput();
  levelIndex=17;level=levels[17];guardian=null;hazards=[];enemies=[];score=entryScore=carried;health=3;collected=new Set();camera=0;time=0;spawn(false);player.y=645;invulnerable=0;shotDelay=0;setAmmo(12);shootButton.querySelector('small').textContent='∞';shootButton.setAttribute('aria-label','Shoot spirit bolt, unlimited');shootButton.style.setProperty('display','');
  mailBoss={hp:12,state:'warning',t:1.45,clock:0,attack:0,phase:1,x:380,projectiles:[],shots:[],hit:false,flash:0,letter:false,shake:0};
@@ -1188,7 +1194,42 @@ function drawMailBoss(){const b=mailBoss;if(!b)return;ctx.save();ctx.drawImage(r
  for(const q of b.projectiles){if(q.wave){ctx.fillStyle='#d9a2ff';ctx.fillRect(q.x-18,q.y-8,36,16);}else envelope(q.x,q.y);}for(const q of b.shots){ctx.fillStyle='#f1d2ff';ctx.shadowColor='#ad73ff';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(q.x,q.y,7,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;}
  ctx.save();ctx.translate(player.x,player.y-36);ctx.scale(player.facing,1);ctx.globalAlpha=phase>0?.5:invulnerable>0&&Math.sin(time*25)>0?.4:1;ctx.drawImage(ghost,-36,-36,72,72);ctx.restore();ctx.restore();drawPlatformHUD();ctx.save();ctx.fillStyle='#1a1129e8';ctx.strokeStyle='#e4b77c';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(95,106,386,60,10);ctx.fill();ctx.stroke();fitWrite('THE UNDELIVERABLE',288,128,20,350,12,'#ffdf9b');for(let i=0;i<12;i++){ctx.fillStyle=i<b.hp?'#c94a65':'#443047';ctx.fillRect(110+i*30,139,26,13);}ctx.restore();fitWrite(b.hp===0?(b.destruction<6?'THE UNDELIVERABLE FALLS':b.letter?'Recover the last letter!':'Deliver the last letter!'):b.state==='open'?'STRIKE THE WAX SEAL!':b.state==='warning'?['GROUND SLAM — JUMP!','MAIL TOSS — DODGE!','STOMP — JUMP!'][b.attack%3]:'Dodge!',288,220,19,500,12,'#fff0cc');}
 
+const lastShiftArt=new Image();lastShiftArt.src='./assets/last-shift.png';
+const lastShiftRock=new Image();lastShiftRock.src='./assets/last-shift-rock.png';
+let endingTime=0;
+const endingCredits=[['GHOST COURIER','The Last Shift'],['CREATED & DIRECTED BY','Angelo R. Dibello'],['GAME DESIGN & DEVELOPMENT','Angelo R. Dibello'],['ART, MUSIC & SOUND DIRECTION','Angelo R. Dibello'],['AI-ASSISTED DEVELOPMENT & CREATIVE PRODUCTION','OpenAI — ChatGPT'],['PRESENTED BY','Dibello Interactive Systems'],['','Thank you for playing.']];
+function startLastShift(){
+ if(!progress.finished&&!(playMode==='testing'&&window.__GC_DEV__!==false))return;
+ clearInput();music.stop();mode='lastShift';endingTime=0;endingExit=0;menu.hidden=true;skipCredits.hidden=false;panel.hidden=true;thumbZone.hidden=gamepad.hidden=objective.hidden=true;shootButton.hidden=true;musicButton.hidden=true;document.querySelector('#route-menu').hidden=true;
+ canvas.closest('main').classList.remove('race-mode');panel.classList.remove('race-title','race-finish','race-win','race-lose','campaign-victory');
+ music.play(9);status.value='The Last Shift. Closing credits.';
+}
+function drawLastShift(){
+ const t=endingTime, sx=368/603, sy=892/1390;
+ ctx.save();ctx.imageSmoothingEnabled=true;ctx.fillStyle='#110c21';ctx.fillRect(0,0,576,892);
+ ctx.drawImage(lastShiftArt,0,0,368,892);
+ const f=(Math.sin(t*1.6)*.5+.5)*8, a=Math.floor(f), b=Math.min(8,a+1);
+ ctx.drawImage(lastShiftRock,a*378,0,378,415,12*sx,755*sy,378*sx,415*sy);
+ ctx.globalAlpha=f-a;ctx.drawImage(lastShiftRock,b*378,0,378,415,12*sx,755*sy,378*sx,415*sy);ctx.globalAlpha=1;
+ // Steam curls upward from the moving mug, and fades naturally.
+ const lean=Math.sin(t*1.6)*.026;const cupX=(271+lean*225)*sx,cupY=909*sy;
+ for(let i=0;i<3;i++){let q=(t*.47+i/3)%1;ctx.globalAlpha=Math.sin(q*Math.PI)*.42;ctx.strokeStyle='#e7d9f1';ctx.lineWidth=2.6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(cupX+Math.sin(t*2+i)*2,cupY-55*q);ctx.bezierCurveTo(cupX-10+Math.sin(t+i)*5,cupY-55*q-8,cupX+10,cupY-55*q-15,cupX+Math.sin(t*1.9+i)*8,cupY-55*q-23);ctx.stroke();}ctx.globalAlpha=1;
+ // Moving firelight and small flame tongues within the existing hearth.
+ const fx=524*sx,fy=948*sy;let glow=ctx.createRadialGradient(fx,fy,4,fx,fy,95);glow.addColorStop(0,`rgba(255,164,55,${.13+.055*Math.sin(t*9)+.025*Math.sin(t*17)})`);glow.addColorStop(1,'rgba(255,136,40,0)');ctx.fillStyle=glow;ctx.fillRect(fx-95,fy-95,190,190);
+ for(let i=0;i<5;i++){let x=(492+i*13)*sx,y=975*sy,h=11+9*(.5+.5*Math.sin(t*8+i*2.1));ctx.globalAlpha=.25+.12*Math.sin(t*10+i);ctx.fillStyle=i%2?'#ffe394':'#ffad38';ctx.beginPath();ctx.moveTo(x-4,y);ctx.quadraticCurveTo(x-7,y-h*.55,x+Math.sin(t*6+i)*5,y-h);ctx.quadraticCurveTo(x+8,y-h*.4,x+4,y);ctx.fill();}ctx.globalAlpha=1;
+ const g=ctx.createLinearGradient(355,0,576,0);g.addColorStop(0,'#171026');g.addColorStop(.5,'#110b20');g.addColorStop(1,'#211232');ctx.fillStyle=g;ctx.fillRect(368,0,208,892);ctx.strokeStyle='#ae824d';ctx.lineWidth=1.6;ctx.strokeRect(375,18,193,856);ctx.strokeStyle='#6b466a';ctx.strokeRect(379,22,185,848);
+ ctx.textAlign='center';ctx.fillStyle='#f9db9a';ctx.font='bold 24px Georgia';ctx.fillText('GHOST',472,65);ctx.fillText('COURIER',472,91);ctx.font='italic 17px Georgia';ctx.fillText('The Last Shift',472,124);ctx.strokeStyle='#b68a55';ctx.beginPath();ctx.moveTo(395,144);ctx.lineTo(549,144);ctx.stroke();
+ ctx.save();ctx.beginPath();ctx.rect(380,158,184,658);ctx.clip();
+ const scroll=Math.max(0,t-1)*26;endingCredits.forEach(([role,name],i)=>{const y=810+i*120-scroll;ctx.fillStyle='#e4bd77';ctx.font='bold 12px Georgia';if(role.length>32){const split=role.lastIndexOf(' ',Math.floor(role.length/2));ctx.fillText(role.slice(0,split),472,y-12,176);ctx.fillText(role.slice(split+1),472,y+3,176);}else ctx.fillText(role,472,y,176);ctx.fillStyle='#fff3db';ctx.font='18px Georgia';if(name==='Dibello Interactive Systems'){ctx.fillText('Dibello Interactive',472,y+30,176);ctx.fillText('Systems',472,y+53);}else ctx.fillText(name,472,y+30,176);});ctx.restore();
+ const fade=ctx.createLinearGradient(0,158,0,816);fade.addColorStop(0,'#160e26');fade.addColorStop(.10,'#160e2600');fade.addColorStop(.90,'#160e2600');fade.addColorStop(1,'#160e26');ctx.fillStyle=fade;ctx.fillRect(380,158,184,658);
+ ctx.font='12px Georgia';ctx.fillStyle='#cdb6dc';ctx.fillText('MIDNIGHT DISPATCH',472,850,174);
+ if(endingExit){ctx.globalAlpha=Math.min(1,endingExit/.45);ctx.fillStyle='#100b20';ctx.fillRect(0,0,576,892);ctx.globalAlpha=1;}
+ if(t<1.2){ctx.globalAlpha=1-t/1.2;ctx.fillStyle='#100b20';ctx.fillRect(0,0,576,892);ctx.globalAlpha=1;}
+ ctx.restore();
+}
+function finishLastShift(){if(mode!=='lastShift')return;mode='lastShiftEnd';skipCredits.hidden=true;status.value='The End. Thank you for playing.';panel.hidden=false;document.querySelector('#dispatch').hidden=true;heading.textContent='THE END';instructions.textContent='Every letter has found its home. Until the next midnight…';start.textContent='BACK TO DISPATCH';start.onclick=openDispatch;}
 function draw() {
+  if(mode==='lastShift'||mode==='lastShiftEnd'){drawLastShift();if(mode==='lastShiftEnd'){ctx.fillStyle='#100b2055';ctx.fillRect(0,0,576,892);}return;}
   if(levelIndex===17 && (mode==='running'||mode==='done')){drawMailBoss();return;}
   if (mode === 'raceIntro') {
     ctx.fillStyle='#171348';ctx.fillRect(0,0,576,892);
@@ -1209,10 +1250,9 @@ function draw() {
   if(mode==='wall'||mode==='wallDone'){drawWall();return;}
   if(mode==='maze'||mode==='mazeDone'){drawMaze();return;}
   if (mode === 'title') {
-    ctx.drawImage(backdrop,0,0);
-    ctx.fillStyle='#252222';ctx.fillRect(270,142,86,34);
-    write(levels.length + ' ROUTES', 313, 165, 16);
-    drawGhost(408,421,performance.now());
+    const mt=performance.now()/1000;ctx.drawImage(railwayArt,0,0,576,892);
+    const shade=ctx.createLinearGradient(0,0,0,892);shade.addColorStop(0,'#100b2566');shade.addColorStop(.4,'#1b103433');shade.addColorStop(1,'#100b22dd');ctx.fillStyle=shade;ctx.fillRect(0,0,576,892);
+    ctx.save();for(let i=0;i<24;i++){const x=(i*137+mt*(3+i%4))%576,y=155+(i*67)%390;ctx.globalAlpha=.15+.2*(.5+.5*Math.sin(mt*1.3+i));ctx.fillStyle=i%3?'#cbb6ff':'#ffe1a0';ctx.beginPath();ctx.arc(x,y,1.3+i%3,0,Math.PI*2);ctx.fill();}ctx.restore();drawGhost(288,355,performance.now());
     return;
   }
   // Use the selected painting as scenery. The original stone and shingle textures form the playable surfaces.
@@ -1305,20 +1345,21 @@ function draw() {
 function animate(now) {
   const dt=Math.min(.025,last?(now-last)/1000:0);
   last=now;
-  if(mode==='running') tick(dt);
+  if(mode==='lastShift'){if(endingExit){endingExit+=dt;if(endingExit>=.45)openDispatch();}else{endingTime+=dt;if(endingTime>=62)finishLastShift();}}
+  else if(mode==='running') tick(dt);
   else if(mode==='maze') tickMaze(dt);
   else if(mode==='wall') tickWall(dt);
   else if(mode==='invasion')tickInvasion(dt);
   else if(mode==='pang')tickPang(dt);
  else if(mode==='race')tickRace(dt);
   else if(mode==='pangIntro'){portalTime+=dt;if(portalTime>=5.2){mode='pang';mazeIntroControls(false);invasionControls(true);music.play(6);}}
-  else if(mode==='pangReturn'){portalTime+=dt;if(portalTime>=4.2){testing=false;startRun(12,score);}}
+  else if(mode==='pangReturn'){portalTime+=dt;if(portalTime>=4.2){testing=false;if(playMode==='campaign')resumeCampaign();else startRun(12,score);}}
   else if(mode==='invasionIntro'){portalTime+=dt;if(portalTime>=5.2){mode='invasion';mazeIntroControls(false);invasionControls(true);music.play(6);}}
-  else if(mode==='invasionReturn'){portalTime+=dt;if(portalTime>=4.2){testing=false;startRun(9,score);}} 
+  else if(mode==='invasionReturn'){portalTime+=dt;if(portalTime>=4.2){testing=false;if(playMode==='campaign')resumeCampaign();else startRun(9,score);}} 
   else if(mode==='wallIntro'){portalTime+=dt;if(portalTime>=5.2){mode='wall';mazeIntroControls(false);music.play(5);}}
-  else if(mode==='wallReturn'){portalTime+=dt;if(portalTime>=4.2){testing=false;startRun(6,score);}}
+  else if(mode==='wallReturn'){portalTime+=dt;if(portalTime>=4.2){testing=false;if(playMode==='campaign')resumeCampaign();else startRun(6,score);}}
   else if(mode==='mazeIntro'){portalTime+=dt;if(portalTime>=5.2){mode='maze';mazeIntroControls(false);gamepad.hidden=false;music.play(3);}}
-  else if(mode==='mazeReturn'){portalTime+=dt;if(portalTime>=4.2){testing=false;startRun(3,score);}}
+  else if(mode==='mazeReturn'){portalTime+=dt;if(portalTime>=4.2){testing=false;if(playMode==='campaign')resumeCampaign();else startRun(3,score);}}
   if(mode==='running') updateSpectralTrail(player.x,player.y-36,dt,1);
   else if(mode==='pang')updateSpectralTrail(pang.x,pangFloatY(),dt,.8);
   else if(mode==='maze'){const [x,y]=mazePos(maze.p);updateSpectralTrail(mazeLeft+(x+.5)*mazeCell,mazeTop+(y+.5)*mazeCell,dt,.72);}
@@ -1337,8 +1378,37 @@ routes.add(new Option('Special stage · Phantom Invasion (Testing)','invasion'))
 routes.add(new Option('Special stage · The Haunted Bubbles (Testing)','pang'));
 routes.add(new Option('Special stage · Dead Fast Delivery (Testing)','race'));
 routes.add(new Option('Test Boss Destruction (Skip Fight)','boss-destruction'));
+routes.add(new Option('Test The Last Shift (Closing Credits)','last-shift'));
 let testing = false;
-function showRaceIntro(carried=0){
+// Stage-boundary campaign saves. Replays and developer tests cannot overwrite the campaign.
+const stageOrder=['0','1','2','maze','3','4','5','wall','6','7','8','invasion','9','10','11','pang','12','13','14','race','15','16','17'];
+const specialNames={maze:'The Phantom Maze',wall:'The Cursed Wall',invasion:'Phantom Invasion',pang:'The Haunted Bubbles',race:'Dead Fast Delivery'};
+const freshSave=()=>({version:1,started:false,next:0,score:0,completed:[],best:{},finished:false,music:true,effects:true,muted:false});
+function validateSave(v){const d=freshSave();if(!v||v.version!==1)return d;d.started=v.started===true;d.next=Number.isInteger(v.next)?Math.max(0,Math.min(22,v.next)):0;d.score=Number.isFinite(v.score)?Math.max(0,v.score):0;d.completed=Array.isArray(v.completed)?[...new Set(v.completed.filter(k=>stageOrder.includes(k)))]:[];d.finished=v.finished===true&&d.completed.includes('17');for(const k of stageOrder)if(Number.isFinite(v.best?.[k]))d.best[k]=Math.max(0,v.best[k]);d.music=v.music!==false;d.effects=v.effects!==false;d.muted=v.muted===true;return d;}
+function loadProgress(){try{if(window.__GC_SAVE__)return validateSave(window.__GC_SAVE__);return validateSave(JSON.parse(localStorage.getItem('ghost-courier-save-v1')));}catch{return freshSave();}}
+let progress=loadProgress(),playMode='none',activeStage='0',replayEntry=0;
+const menu=document.querySelector('#production-menu'),skipCredits=document.querySelector('#credits-skip');
+function persistProgress(){try{localStorage.setItem('ghost-courier-save-v1',JSON.stringify(progress));}catch{}try{window.ReactNativeWebView?.postMessage(JSON.stringify({type:'saveProgress',value:progress}));}catch{}}
+function applyAudioPreferences(){if(typeof music.setPreferences==='function')music.setPreferences(progress.music,progress.effects,progress.muted);musicButton.setAttribute('aria-pressed',String(progress.muted));musicButton.setAttribute('aria-label',progress.muted?'Sound off':'Sound on');}
+function recordStage(key){if(playMode!=='campaign'&&playMode!=='replay')return;const pos=stageOrder.indexOf(key);if(pos<0)return;const earned=Math.max(0,score-replayEntry);progress.best[key]=Math.max(progress.best[key]||0,earned);if(playMode==='campaign'&&pos===progress.next){if(!progress.completed.includes(key))progress.completed.push(key);progress.score=score;progress.started=true;progress.finished=pos===22;progress.next=Math.min(22,pos+1);}persistProgress();}
+function stageName(key){return specialNames[key]||('Level '+(Number(key)+1)+' · '+levels[Number(key)].name);}
+function launchStage(key,kind,carried=0){playMode=kind;testing=kind==='testing';activeStage=key;replayEntry=carried;menu.hidden=true;skipCredits.hidden=true;panel.hidden=true;document.querySelector('#dispatch').hidden=true;const f={maze:startMaze,wall:startWall,invasion:startInvasion,pang:startPang,race:showRaceIntro}[key];if(f)f(carried);else startRun(Number(key),carried);}
+function resumeCampaign(){if(!progress.started||progress.finished)return;launchStage(stageOrder[progress.next],'campaign',progress.score);}
+function beginNewGame(){const {music:musicOn,effects,muted}=progress;progress={...freshSave(),started:true,music:musicOn,effects,muted};persistProgress();resumeCampaign();}
+function refreshMenu(){document.querySelector('#menu-credits').hidden=!progress.finished;document.querySelector('#menu-progress').textContent=progress.finished?'All 23 stages completed · Score '+progress.score.toLocaleString():progress.started?'Next: '+stageName(stageOrder[progress.next])+' · '+progress.completed.length+'/23 complete':'A midnight adventure awaits';document.querySelector('#menu-testing').hidden=window.__GC_DEV__===false;}
+function showMenuHome(){document.querySelector('#menu-home').hidden=false;document.querySelector('#menu-detail').hidden=true;refreshMenu();}
+function showMenuDetail(title,text,action,label='CONFIRM'){document.querySelector('#menu-home').hidden=true;document.querySelector('#menu-detail').hidden=false;document.querySelector('#menu-detail-title').textContent=title;document.querySelector('#menu-detail-text').textContent=text;for(const id of ['#menu-choice','#menu-music','#menu-effects','#menu-reset','#menu-new'])document.querySelector(id).hidden=true;const btn=document.querySelector('#menu-confirm');btn.hidden=false;btn.disabled=false;btn.textContent=label;btn.onclick=action;}
+function returnToReplayPicker(){const arcade=Boolean(specialNames[activeStage]);openDispatch();showStagePicker(arcade);}
+function showStagePicker(arcade){showMenuDetail(arcade?'ARCADE ROOM':'LEVEL SELECT','Complete stages in The Midnight Journey to unlock replay.',()=>{},'PLAY');const select=document.querySelector('#menu-choice');select.replaceChildren();select.hidden=false;const keys=stageOrder.filter(k=>Boolean(specialNames[k])===arcade);let available=0;for(const key of keys){const unlocked=progress.completed.includes(key);const option=new Option(stageName(key)+(unlocked?(progress.best[key]?' · Best '+progress.best[key]:''):' · Locked'),key);option.disabled=!unlocked;select.add(option);if(unlocked)available++;}const first=Array.from(select.options).find(o=>!o.disabled);if(first)select.value=first.value;document.querySelector('#menu-confirm').disabled=!available;document.querySelector('#menu-confirm').onclick=()=>{const key=select.value;if(keys.includes(key)&&progress.completed.includes(key))launchStage(key,'replay',0);};}
+function showJourney(){showMenuDetail('THE MIDNIGHT JOURNEY',progress.finished?'Your journey is complete.':progress.started?'Next: '+stageName(stageOrder[progress.next]):'Begin your midnight adventure.',resumeCampaign,'CONTINUE JOURNEY');document.querySelector('#menu-confirm').hidden=!progress.started||progress.finished;const n=document.querySelector('#menu-new');n.hidden=false;n.onclick=()=>progress.started?showMenuDetail('NEW JOURNEY?','Starting again replaces campaign progress and unlocked stages.',beginNewGame,'START NEW JOURNEY'):beginNewGame();}
+function showSettings(){showMenuDetail('SETTINGS','Audio preferences are saved automatically.',()=>{});document.querySelector('#menu-confirm').hidden=true;const m=document.querySelector('#menu-music'),e=document.querySelector('#menu-effects'),r=document.querySelector('#menu-reset');m.hidden=e.hidden=r.hidden=false;m.textContent='MUSIC: '+(progress.music?'ON':'OFF');e.textContent='SOUND EFFECTS: '+(progress.effects?'ON':'OFF');m.onclick=()=>{progress.music=!progress.music;progress.muted=false;persistProgress();applyAudioPreferences();showSettings();};e.onclick=()=>{progress.effects=!progress.effects;progress.muted=false;persistProgress();applyAudioPreferences();showSettings();};r.onclick=()=>showMenuDetail('RESET PROGRESS?','This erases saved campaign progress and high scores.',()=>{const {music:musicOn,effects,muted}=progress;progress={...freshSave(),music:musicOn,effects,muted};persistProgress();showMenuHome();},'RESET');}
+document.querySelector('#menu-journey').onclick=showJourney;
+document.querySelector('#menu-levels').onclick=()=>showStagePicker(false);document.querySelector('#menu-arcade').onclick=()=>showStagePicker(true);document.querySelector('#menu-credits').onclick=()=>{if(!progress.finished)return;playMode='none';startLastShift();};document.querySelector('#menu-settings').onclick=showSettings;document.querySelector('#menu-back').onclick=showMenuHome;
+document.querySelector('#menu-testing').onclick=()=>{if(window.__GC_DEV__===false)return;menu.hidden=true;panel.hidden=false;document.querySelector('#dispatch').hidden=false;heading.textContent='Midnight Dispatch';instructions.textContent='Developer testing only';start.textContent='BACK TO MENU';start.onclick=openDispatch;};
+let endingExit=0;
+skipCredits.onclick=()=>{if(mode!=='lastShift'||endingExit)return;endingExit=.001;skipCredits.hidden=true;if(typeof music.fadeOut==='function')music.fadeOut(.45);};
+
+function showRaceIntro(carried=0){activeStage="race";replayEntry=carried;
  resetRaceControls(); mazeControls(false); mode='raceIntro'; score=carried; setPhase(0); music.stop(); clearInput();
  canvas.closest('main').classList.add('race-mode');panel.classList.remove('race-finish','race-win','race-lose');panel.classList.add('race-title');panel.hidden=false;
  document.querySelector('#dispatch').hidden=true; thumbZone.hidden=gamepad.hidden=musicButton.hidden=document.querySelector('#route-menu').hidden=true;objective.hidden=true;
@@ -1347,12 +1417,13 @@ function showRaceIntro(carried=0){
  start.textContent='START RACE';start.onclick=()=>startRace(carried);
 }
 function showBossVictory(){
- showRaceFinish(true);
+ recordStage('17');showRaceFinish(true);
+ if(playMode==='replay'){heading.textContent='Final Delivery Complete';instructions.textContent='Final letter delivered · Score '+score.toLocaleString();start.textContent='BACK TO SELECTION';start.onclick=returnToReplayPicker;music.finalVictory();return;}
  panel.classList.add('campaign-victory');
  heading.textContent='Final Delivery Complete';
  instructions.textContent='23 stages completed · Final letter delivered · Score '+score.toLocaleString()+' · Every letter has found its home.';
  music.finalVictory();
- start.textContent='BACK TO DISPATCH';start.onclick=openDispatch;
+ start.textContent='THE LAST SHIFT';start.onclick=startLastShift;
  objective.hidden=true;musicButton.hidden=true;document.querySelector('#route-menu').hidden=true;shootButton.hidden=true;
  status.value='The Undeliverable defeated. All routes completed.';
 }
@@ -1382,8 +1453,8 @@ function showRaceFinish(won=true) {
   }
 
   instructions.textContent=won?('All 10 letters recovered · +500 BONUS · Final score ' + score.toLocaleString()):('TIME EXPIRED · '+race.mail+' / '+RACE_MAIL_GOAL+' letters recovered');
-  start.textContent=won?(!testing&&levels.length>15?'CONTINUE':'BACK TO DISPATCH'):'TRY AGAIN';
-  start.onclick=won?()=>{const carried=score;if(!testing&&levels.length>15)startRun(15,carried);else openDispatch();}:()=>startRace(race.entry);
+  start.textContent=won?(!testing&&playMode!=='replay'&&levels.length>15?'CONTINUE':'BACK TO DISPATCH'):'TRY AGAIN';
+  start.onclick=won?()=>{if(playMode==='replay')returnToReplayPicker();else if(playMode==='campaign')resumeCampaign();else if(!testing&&levels.length>15)startRun(15,score);else openDispatch();}:()=>startRace(race.entry);
   thumbZone.hidden = gamepad.hidden = true;
   clearInput();
   panel.hidden = false;
@@ -1391,20 +1462,19 @@ function showRaceFinish(won=true) {
   status.value = won?'Special delivery complete':'Delivery missed';
 }
 function openDispatch() {
-  panel.classList.remove("race-title","race-finish","race-win","race-lose","campaign-victory");canvas.closest("main").classList.remove("race-mode");
+  panel.classList.remove('race-title','race-finish','race-win','race-lose','campaign-victory');canvas.closest('main').classList.remove('race-mode');
   if(mode==='race'||mode==='raceDone')resetRaceControls();
-  mode = 'title';
-  mazeControls(false);
-  setPhase(0); music.play(4); clearInput();
-  panel.hidden = document.querySelector('#dispatch').hidden = false;
-  thumbZone.hidden = gamepad.hidden = document.querySelector('#route-menu').hidden = true;
-  heading.textContent = 'Midnight Dispatch';
-  instructions.textContent = 'Move with the lantern, Jump over gaps and Slip through glowing walls. Collect the required letters and reach the mailbox.';
-  start.textContent = 'Start delivery path';
-  start.onclick = () => { testing = false; startRun(0); };
+  mode='title';playMode='none';testing=false;endingExit=0;skipCredits.hidden=true;
+  mazeControls(false);setPhase(0);music.play(10);clearInput();
+  panel.hidden=true;document.querySelector('#dispatch').hidden=true;menu.hidden=false;showMenuHome();
+  thumbZone.hidden=gamepad.hidden=musicButton.hidden=objective.hidden=document.querySelector('#route-menu').hidden=true;
+  shootButton.hidden=true;document.getElementById('gas-control').hidden=true;
 }
-document.querySelector('#test-world').onclick = () => { testing = true; if(routes.value==='maze')startMaze();else if(routes.value==='wall')startWall();else if(routes.value==='invasion')startInvasion();else if(routes.value==='pang')startPang();else if(routes.value==='race')showRaceIntro();else if(routes.value==='boss-destruction'){startRun(17,0);mailBoss.hp=0;mailBoss.phase=3;beginBossDestruction(mailBoss);}else startRun(Number(routes.value)); };
-document.querySelector('#route-menu').onclick = openDispatch;
+document.querySelector('#test-world').onclick = () => { if(window.__GC_DEV__===false)return;playMode='testing';menu.hidden=true;testing = true; if(routes.value==='maze')startMaze();else if(routes.value==='wall')startWall();else if(routes.value==='invasion')startInvasion();else if(routes.value==='pang')startPang();else if(routes.value==='race')showRaceIntro();else if(routes.value==='last-shift')startLastShift();else if(routes.value==='boss-destruction'){startRun(17,0);mailBoss.hp=0;mailBoss.phase=3;beginBossDestruction(mailBoss);}else startRun(Number(routes.value)); };
+function pauseRace(){if(mode!=='race'||race.paused)return;clearInput();race.paused=true;gamepad.hidden=true;document.querySelector('#race-pause').hidden=false;}
+function resumeRace(){if(mode!=='race'||!race.paused)return;clearInput();race.paused=false;gamepad.hidden=false;document.querySelector('#race-pause').hidden=true;}
+document.querySelector('#race-resume').onclick=resumeRace;
+document.querySelector('#race-exit').onclick=openDispatch;
 start.onclick = () => { testing = false; startRun(0); };
 // The point where the thumb lands is neutral. Horizontal steering stays
 // active during vertical gestures, so one thumb can run and jump together.
@@ -1472,6 +1542,7 @@ function steer(event) {
 }
 
 joystick.addEventListener('pointerdown', event => {
+  if(mode==='race'&&race.paused)return;
   if ((mode !== 'running' && mode !== 'maze' && mode !== 'invasion' && mode !== 'pang' && mode !== 'race') || event.button !== 0) return;
   event.preventDefault();
   resetStick();
@@ -1496,11 +1567,12 @@ for (const [id, action] of [['jump-control', requestJump], ['slip-control', useP
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); });
 const gasButton=document.getElementById('gas-control');
-gasButton.addEventListener('pointerdown',e=>{if(mode!=='race'||e.button!==0)return;e.preventDefault();race.gasPointer=e.pointerId;gasButton.setPointerCapture(e.pointerId);});
+gasButton.addEventListener('pointerdown',e=>{if(mode!=='race'||race.paused||e.button!==0)return;e.preventDefault();race.gasPointer=e.pointerId;gasButton.setPointerCapture(e.pointerId);});
 for(const type of ['pointerup','pointercancel','lostpointercapture'])gasButton.addEventListener(type,e=>{if(mode==='race'&&race.gasPointer===e.pointerId)race.gasPointer=null;});
 const keys={w:'gas',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'jump',' ':'jump',x:'phase',z:'shoot'};
 const actionFor=event=>keys[event.key]??keys[event.key.toLowerCase()];
 window.addEventListener('keydown',event=>{
+  if(mode==='race'&&race.paused)return;
   if(mode==='race'&&['ArrowUp',' ','w','W'].includes(event.key)){event.preventDefault();held.add('gas');return;}
   if(mode==='wall'||mode==='invasion'||mode==='pang'||mode==='race'){if((mode==='invasion'||mode==='pang')&&[' ','z','Z'].includes(event.key)){event.preventDefault();if(!event.repeat)shoot();return;}const a=actionFor(event);if(a==='left'||a==='right'){event.preventDefault();held.add(a);}return;}
   if(mode==='maze'){const d={ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1]}[event.key]||null;if(d){event.preventDefault();mazeDirection(...d);}return;}
@@ -1535,16 +1607,36 @@ document.addEventListener('gesturestart', event => {
 }, {passive:false});
 for(const type of ['gesturechange','gestureend','dblclick']) gameSurface.addEventListener(type,e=>e.preventDefault(),{passive:false});
 let menuAudioGesture=false;
-document.addEventListener('pointerdown',()=>{if(!menuAudioGesture&&mode==='title'){menuAudioGesture=true;music.play(4);}}, {once:true});
-musicButton.addEventListener('click', () => {
-  const muted = music.toggle();
+document.addEventListener('pointerdown',()=>{if(!menuAudioGesture&&mode==='title'){menuAudioGesture=true;music.play(10);}}, {once:true});
+function toggleGameSound() {
+  const muted = music.toggle();progress.muted=Boolean(muted);persistProgress();
   musicButton.textContent = '';
   musicButton.setAttribute('aria-label', muted ? 'Sound off' : 'Sound on');
   musicButton.setAttribute('aria-pressed', String(muted));
-});
-Promise.all([...Object.values(raceArt).map(a=>a.decode()),mailboxArt.decode(),mailBossArt.decode(),realmArt.decode(),railwayArt.decode(),chapterFiveArt.decode(),gargoyleArt.decode(),chandelierArt.decode(),skullArt.decode(),pangBG.decode(),pangGhost.decode(),art.decode(), routeArt.decode(), newWorldArt.decode(), chapterThreeArt.decode(), chapterFourArt.decode(), enemyArt.decode(), invasionBG.decode(),invasionGhost.decode(),...Object.values(hudArt).map(img=>img.decode())]).then(()=>{
+}
+// Secondary touch pointers do not reliably synthesize click in iOS WebKit.
+// Handle touch directly during a race; keep mouse and keyboard click support.
+function bindRaceHudTouch(button, action) {
+  let touchHandled = false;
+  button.addEventListener('pointerdown', event => {
+    touchHandled = false;
+    if (mode !== 'race' || button.hidden || event.pointerType !== 'touch' || event.button !== 0) return;
+    event.preventDefault();
+    touchHandled = true;
+    action();
+  });
+  return event => {
+    if (touchHandled && event && event.detail !== 0) { touchHandled = false; return; }
+    touchHandled = false;
+    action();
+  };
+}
+const raceMenuButton = document.querySelector('#route-menu');
+raceMenuButton.onclick = bindRaceHudTouch(raceMenuButton, () => { if(mode==='race')pauseRace();else openDispatch(); });
+musicButton.addEventListener('click', bindRaceHudTouch(musicButton, toggleGameSound));
+Promise.all([lastShiftArt.decode(),lastShiftRock.decode(),...Object.values(raceArt).map(a=>a.decode()),mailboxArt.decode(),mailBossArt.decode(),realmArt.decode(),railwayArt.decode(),chapterFiveArt.decode(),gargoyleArt.decode(),chandelierArt.decode(),skullArt.decode(),pangBG.decode(),pangGhost.decode(),art.decode(), routeArt.decode(), newWorldArt.decode(), chapterThreeArt.decode(), chapterFourArt.decode(), enemyArt.decode(), invasionBG.decode(),invasionGhost.decode(),...Object.values(hudArt).map(img=>img.decode())]).then(()=>{
   prepareArt();
   start.disabled=false;
-  music.play(4);
+  applyAudioPreferences();openDispatch();
   requestAnimationFrame(animate);
 }).catch(()=>{instructions.textContent='The artwork could not load. Reopen this file in a browser.';});
