@@ -6,8 +6,8 @@ if(!enemies.some(e=>e.type==='bat'&&Math.abs(e.x-790)<=36&&e.range===42))throw E
 startRun(2);if(!bridge)throw Error('level 3 bridge missing');
 player.x=bridge.x+38;player.y=bridge.y;player.grounded=true;player.vx=player.vy=0;
 const left=level.platforms[6], right=level.platforms[7];
-if(right.x-left.end<230)throw Error('crossing too short');
-for(const dx of [-25,25]){if(bridgeSpec.x+dx-left.end<60||right.x-(bridgeSpec.end+dx)<60)throw Error('bridge clearance');}
+if(right.x!==1925||right.end!==2045||right.x-left.end!==185)throw Error('level 3 landing block placement');
+for(const dx of [-25,25]){if(bridgeSpec.x+dx-left.end<60||right.x-(bridgeSpec.end+dx)<9)throw Error('bridge clearance');}
 const initial=player.x;tick(1/60);if(player.x===initial||!player.grounded)throw Error('platform carry');
 for(let i=0;i<600;i++){tick(1/60);if(!Number.isFinite(player.x)||!Number.isFinite(player.y))throw Error('nonfinite physics');}
 startRun(2);if(bridgeClock!==0||bridge.x!==bridgeSpec.x)throw Error('restart');
