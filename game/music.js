@@ -200,7 +200,9 @@ const music = (() => {
   }
   function portal() {
     if (native) {send('portal');return;}
-    if(muted || !context || context.state!=='running')return;
+    if(muted || !effectsOn)return;
+    unlock();
+    if(!context)return;
     const samples=portalSamples(context.sampleRate);
     const buffer=context.createBuffer(1,samples.length,context.sampleRate);
     buffer.copyToChannel(samples,0);

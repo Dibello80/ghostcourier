@@ -168,6 +168,23 @@ chapterHazards[12]=[{kind:"rise",x:1785,y:640},...[[475,425],[1260,489],[2055,71
 chapterHazards[13]=[{kind:"gargoyle",x:1690,y:335},...[[495,412],[990,258],[1480,258],[2265,489],[2800,640],[3345,489]].map(([x,y])=>({kind:"lightning",x,y}))];
 chapterHazards[14]=[{kind:"gargoyle",x:1745,y:640}];
 chapterHazards[16]=[{"kind": "lightning", "x": 1400, "y": 485}, {"kind": "lightning", "x": 2837, "y": 410}, {"kind": "lightning", "x": 3692, "y": 483}];
+
+function ensureMailboxGuardians(){
+  levels.forEach((route,index)=>{
+    if(index>=17) return; // final boss has its own encounter
+    const guardX=Math.max(110, route.mailbox-145);
+    let found=false;
+    route.enemies=route.enemies.map(enemy=>{
+      if(enemy[0]==='hound' && enemy[1] >= route.mailbox-260){
+        found=true;
+        return ['hound', guardX, 462, Math.max(78, enemy[3] || 84)];
+      }
+      return enemy;
+    });
+    if(!found) route.enemies.push(['hound', guardX, 462, 84]);
+  });
+}
+ensureMailboxGuardians();
 let hazards=[], fragile=null;
 let guardian=null;
 function updateGuardian(dt){
@@ -217,6 +234,7 @@ function updateBridge(dt){
   bridge.x=x;bridge.end=x+width;
   if(player.grounded&&player.y===bridge.y&&player.x+11>old&&player.x-11<old+width){player.x+=x-old;}
 }
+let runOrb = null;
 let ammo = 0, orbTaken = false, bolts = [], shotDelay = 0;
 let levelIndex = 0, level = levels[0], enemies = [];
 let health = 3, score = 0, entryScore = 0, invulnerable = 0, hitStun = 0;
@@ -292,6 +310,27 @@ function spawn(atCellar) {
   cooldown = jumpBuffer = coyote = hitStun = 0;
 }
 
+// Choose a stable walking surface early enough to use the five shots.
+function chooseRunOrb(route,index) {
+  const candidates=[];
+  for(const p of route.platforms){
+    if(p.moving||p.vanishing)continue;
+    const lo=Math.max(p.x+30,route.end*.20),hi=Math.min(p.end-30,route.end*.65);
+    for(let x=Math.ceil(lo/20)*20;x<=hi;x+=20){
+      const y=p.y-32;
+      if(route.wall&&x>route.wall.x-38&&x<route.wall.end+38&&y>route.wall.top-38&&y<route.wall.bottom+38)continue;
+      if(route.platforms.some(q=>q!==p&&x>q.x-18&&x<q.end+18&&q.y<p.y&&q.y>p.y-65))continue;
+      if(route.mail.some(m=>Math.hypot(m.x-x,m.y-y)<35))continue;
+      if((chapterHazards[index]||[]).some(h=>Math.abs(h.x-x)<135&& (h.kind==='lightning'||Math.abs(h.y-p.y)<140)))continue;
+      if(index===15&&[1650,3200].some(t=>Math.abs(t-x)<240))continue;
+      if(index!==14&&!route.enemies.some(e=>e[1]>x+90))continue;
+      candidates.push({x,y});
+    }
+  }
+  if(!candidates.length)throw Error('No safe shooting orb position for '+route.name);
+  return candidates[Math.floor(Math.random()*candidates.length)];
+}
+
 function startRun(index = 0, carriedScore = 0) {
   activeStage=String(index);replayEntry=carriedScore;
   if(index===17){startMailBoss(carriedScore);return;}
@@ -300,6 +339,7 @@ function startRun(index = 0, carriedScore = 0) {
   mazeControls(false);
   levelIndex = index;
   level = levels[index];
+  runOrb = chooseRunOrb(level,index);
   resetRailway(index);
   guardian=index===14?{x:level.end-330,position:level.end-330,y:310,hp:3,state:"idle",t:.2,duration:.2,clock:0,shots:[]}:null;
   hazards=(chapterHazards[index]||[]).map(h=>({...h,state:'idle',t:0}));fragile=index===12?{x:levels[12].platforms[4].end+10,end:levels[12].platforms[5].x-10,y:525,type:"roof",load:0,down:0,falling:true}:index===6?{x:1030,end:1060,y:380,type:'roof',load:0,down:0}:null;
@@ -314,7 +354,7 @@ function startRun(index = 0, carriedScore = 0) {
   enemies = level.enemies.map(([type, home, height, range], i) => {
     // Preserve the first rooftop bounce. Other slots vary inside their safe spans.
     const rooftopHelper = index === 0 && i === 0;
-    const offset = rooftopHelper ? 0 : Math.round((Math.random() * 2 - 1) * 36);
+    const offset = rooftopHelper || (type==='hound' && home>=level.mailbox-260) ? 0 : Math.round((Math.random() * 2 - 1) * 36);
     const x = home + offset;
     const y = height + (type === 'hound' || rooftopHelper ? 0 : Math.round(Math.random() * 16 - 8));
     return { type, x, y, range, i, defeated: false, position: x, state: 'idle', timer: 0, facing: -1 };
@@ -415,12 +455,12 @@ function updateHound(enemy, dt) {
   if (enemy.state === 'idle' && Math.abs(playerDistance) < 148 && Math.abs(player.y - 489) < 75) {
     enemy.facing = Math.sign(playerDistance) || -1;
     enemy.state = 'warning';
-    enemy.timer = [.55, .43, .32, .30, .27, .24, .24, .23, .22, .21, .20, .19][levelIndex];
+    enemy.timer = ([.55, .43, .32, .30, .27, .24, .24, .23, .22, .21, .20, .19][levelIndex] ?? .19);
   } else if (enemy.state === 'warning' && enemy.timer <= 0) {
     enemy.state = 'charging';
     enemy.timer = .65;
   } else if (enemy.state === 'charging') {
-    const next = enemy.position + enemy.facing * [185, 235, 285, 305, 325, 345, 350, 355, 360, 365, 370, 375][levelIndex] * dt;
+    const next = enemy.position + enemy.facing * ([185, 235, 285, 305, 325, 345, 350, 355, 360, 365, 370, 375][levelIndex] ?? 375) * dt;
     enemy.position = Math.max(enemy.x - enemy.range, Math.min(enemy.x + enemy.range, next));
     if (enemy.position !== next || enemy.timer <= 0) {
       enemy.state = 'recovering';
@@ -565,7 +605,7 @@ function tick(dt) {
     damage(true);
     return;
   }
-  if (!orbTaken && Math.abs(p.x - level.orb.x) < 30 && Math.abs(p.y - 32 - level.orb.y) < 35) {
+  if (runOrb && !orbTaken && Math.abs(p.x - runOrb.x) < 30 && Math.abs(p.y - 32 - runOrb.y) < 35) {
     orbTaken = true;
     music.orb();
     setAmmo(5);
@@ -596,13 +636,12 @@ function tick(dt) {
     if(levelIndex === 2){
       testing = false; // Route 3 always leads into the special stage, even from testing.
       startMaze(score);
-      music.delivery();
       return;
     }
     if(levelIndex===14){testing=false;showRaceIntro(score);music.delivery();return;}
-    if(levelIndex===11){testing=false;startPang(score);music.delivery();return;}
-    if(levelIndex === 8){testing=false;startInvasion(score);music.delivery();return;}
-    if(levelIndex === 5){ testing=false; startWall(score); music.delivery(); return; }
+    if(levelIndex===11){testing=false;startPang(score);return;}
+    if(levelIndex === 8){testing=false;startInvasion(score);return;}
+    if(levelIndex === 5){ testing=false; startWall(score); return; }
     showResult(lastLevel ? 'All routes delivered!' : 'Mail delivered!',
       level.name + ' · +500 delivery points · Score ' + score.toLocaleString(),
       testing || lastLevel ? 'Back to dispatch' : 'Next level', testing || lastLevel ? openDispatch : () => startRun(levelIndex + 1, score));
@@ -737,7 +776,7 @@ function startMaze(carriedScore=0){activeStage="maze";replayEntry=carriedScore;
  mazeIntroControls(true);
  document.querySelector('#dispatch').hidden=true;
  thumbZone.hidden=true; gamepad.hidden=true;
- music.stop(); music.portal(); status.value='Special level: The Phantom Maze. Collect every letter and return to the mailbox.';
+ music.stop(); music.portal(); status.value='Special level: The Phantom Maze. Collect every letter to make enemies vulnerable for 8 seconds, then return to the mailbox.';
 }
 function mazeDirection(dx,dy){if(mode==='maze'&&Math.max(Math.abs(dx),Math.abs(dy))>.14)maze.desired=Math.abs(dx)>=Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)];}
 function mazeDistances(x,y){
@@ -779,7 +818,7 @@ function mazeNotice(text){maze.notice=text;maze.noticeTime=2;status.value=text;}
 function mazeFinish(won){
  if(won){
   recordStage('maze');if(playMode==='replay'){mazeControls(false);showResult('Special delivery complete!','Score '+score.toLocaleString(),'BACK TO SELECTION',returnToReplayPicker);music.delivery();return;}
-  mode='mazeReturn'; portalTime=0; music.stop(); music.delivery(); music.portal(); clearInput(); mazeSwipe=null;
+  mode='mazeReturn'; portalTime=0; music.stop(); music.portal(); clearInput(); mazeSwipe=null;
   panel.hidden=true; objective.hidden=true; gamepad.hidden=true; thumbZone.hidden=true;
   mazeIntroControls(true); status.value='Special delivery complete. Returning to Level 4.';
   return;
@@ -795,7 +834,7 @@ function mazeFinish(won){
 function mazeCollect(){
  const k=mazeKey(maze.p.x,maze.p.y);
  if(maze.dots.delete(k))score+=10;
- if(maze.letters.delete(k)){score+=100;maze.power=8;music.orb();mazeNotice(maze.letters.size?'Mail found · Spirit power!':'All mail found! Return to the mailbox.');}
+ if(maze.letters.delete(k)){score+=100;maze.power=8;music.orb();mazeNotice(maze.letters.size?'Mail found · Enemies vulnerable!':'All mail found! Return to the mailbox.');}
  if(!maze.letters.size&&k===mazeKey(...mazeExit)){maze.letter=true;score+=500;mazeFinish(true);return false;}
 }
 function tickMaze(dt){
@@ -910,7 +949,7 @@ function wallHit(brick){
  if(brick.kind==='mail'){wall.mail++;music.orb();wall.notice='Mail recovered · '+wall.mail+' / 4';wall.noticeTime=1.8;}
  else if(brick.kind==='enemy')music.mazeDefeat();else music.defeat();
  for(let i=0;i<9;i++)wall.particles.push({x:brick.x+brick.w/2,y:brick.y+brick.h/2,vx:(Math.random()-.5)*180,vy:(Math.random()-.5)*150,life:.45,color:brick.kind==='mail'?'#ffd48a':'#b68af8'});
- if(mode==='wall'&&wall.mail===4){score+=500;recordStage('wall');if(playMode==='replay'){mazeIntroControls(false);showResult('Special delivery complete!','Score '+score.toLocaleString(),'BACK TO SELECTION',returnToReplayPicker);music.delivery();return;}mode='wallReturn';portalTime=0;music.stop();music.delivery();music.portal();mazeIntroControls(true);clearInput();status.value='All four letters recovered. Returning through the veil.';}
+ if(mode==='wall'&&wall.mail===4){score+=500;recordStage('wall');if(playMode==='replay'){mazeIntroControls(false);showResult('Special delivery complete!','Score '+score.toLocaleString(),'BACK TO SELECTION',returnToReplayPicker);music.delivery();return;}mode='wallReturn';portalTime=0;music.stop();music.portal();mazeIntroControls(true);clearInput();status.value='All four letters recovered. Returning through the veil.';}
 }
 function tickWall(dt){
  wall.elapsed+=dt;wall.noticeTime-=dt;
@@ -976,7 +1015,7 @@ function startInvasion(carried=0){activeStage="invasion";replayEntry=carried;
 }
 function invasionAim(e){const r=canvas.getBoundingClientRect();invasion.target=Math.max(42,Math.min(534,(e.clientX-r.left)*576/r.width));}
 function invasionControls(on){document.getElementById("gas-control").hidden=!(on&&mode==='race');shootButton.style.setProperty('display','');canvas.closest('main').classList.toggle('invasion-mode',on);gamepad.hidden=!on;shootButton.hidden=!on;shootButton.setAttribute('aria-label','Shoot');}
-function invasionEnd(won){invasionControls(false);clearInput();music.stop();if(won){score+=500;recordStage('invasion');if(playMode==='replay'){showResult('Special delivery complete!','Score '+score.toLocaleString(),'BACK TO SELECTION',returnToReplayPicker);music.delivery();return;}mode='invasionReturn';portalTime=0;mazeIntroControls(true);music.delivery();music.portal();return;}mode='invasionDone';heading.textContent='Out of hearts';instructions.textContent='Retry Phantom Invasion with three hearts.';start.textContent='Retry special level';start.onclick=()=>startInvasion(invasion.entry);panel.hidden=false;}
+function invasionEnd(won){invasionControls(false);clearInput();music.stop();if(won){score+=500;recordStage('invasion');if(playMode==='replay'){showResult('Special delivery complete!','Score '+score.toLocaleString(),'BACK TO SELECTION',returnToReplayPicker);music.delivery();return;}mode='invasionReturn';portalTime=0;mazeIntroControls(true);music.portal();return;}mode='invasionDone';heading.textContent='Out of hearts';instructions.textContent='Retry Phantom Invasion with three hearts.';start.textContent='Retry special level';start.onclick=()=>startInvasion(invasion.entry);panel.hidden=false;}
 function tickInvasion(dt){const v=invasion;v.elapsed+=dt;v.invuln=Math.max(0,v.invuln-dt);if(v.ready>0){v.ready-=dt;return;}
  const direction=stick?.direction||Number(held.has('right'))-Number(held.has('left'));v.x=Math.max(42,Math.min(534,v.x+direction*290*dt));
  const live=v.foes.filter(f=>f.alive);if(!live.length){invasionEnd(true);return;}
@@ -1022,7 +1061,7 @@ function startPang(carried=0){activeStage="pang";replayEntry=carried;
  pang={entry:carried,x:288,facing:1,ready:1.5,mail:0,chain:null,elapsed:0,invuln:0,particles:[],activeTime:0,nextLetter:0,bubbles:[pangSpawn(1,0,1),pangSpawn(2,0,-1)]};
  mode='pangIntro';portalTime=0;mazeControls(false);mazeIntroControls(true);panel.hidden=true;objective.hidden=true;gamepad.hidden=thumbZone.hidden=true;document.querySelector('#dispatch').hidden=true;music.stop();music.portal();status.value='Special level IV: The Haunted Bubbles.';
 }
-function pangEnd(won){invasionControls(false);clearInput();music.stop();if(won){score+=500;recordStage('pang');if(playMode==='replay'){showResult('Special delivery complete!','Score '+score.toLocaleString(),'BACK TO SELECTION',returnToReplayPicker);music.delivery();return;}mode='pangReturn';portalTime=0;mazeIntroControls(true);music.delivery();music.portal();return;}mode='pangDone';showResult('Out of hearts','Retry The Haunted Bubbles with three hearts.','Retry special level',()=>startPang(pang.entry));mode='pangDone';}
+function pangEnd(won){invasionControls(false);clearInput();music.stop();if(won){score+=500;recordStage('pang');if(playMode==='replay'){showResult('Special delivery complete!','Score '+score.toLocaleString(),'BACK TO SELECTION',returnToReplayPicker);music.delivery();return;}mode='pangReturn';portalTime=0;mazeIntroControls(true);music.portal();return;}mode='pangDone';showResult('Out of hearts','Retry The Haunted Bubbles with three hearts.','Retry special level',()=>startPang(pang.entry));mode='pangDone';}
 function popPang(b){
  const v=pang,index=v.bubbles.indexOf(b);if(mode!=='pang'||index<0)return;
  v.bubbles.splice(index,1);score+=30;music.pop();
@@ -1070,7 +1109,8 @@ function drawMazeIntro(){
  }else{
   spookyTitle(pangPortal?'SPECIAL LEVEL IV':invPortal?'SPECIAL LEVEL III':'SPECIAL LEVEL',288,320,30);spookyTitle(pangPortal?'The Haunted Bubbles':invPortal?'Phantom Invasion':wallPortal?'The Cursed Wall':'The Phantom Maze',288,385,43);
   write(pangPortal?'Pop the spectral bubbles':invPortal?'Defeat the invaders':wallPortal?'Break the cursed bricks':'Collect every letter',288,480,25);write(pangPortal?'Recover the four letters':invPortal?'Recover the four letters':wallPortal?'Recover the four letters':'Return to the mailbox',288,520,25);
-  write(pangPortal?'Joystick to move · Tap Shoot':invPortal?'Joystick to move · Tap Shoot':wallPortal?'Drag to guide the spectral orb':'Avoid the creatures of the maze',288,575,21);
+  write(pangPortal?'Joystick to move · Tap Shoot':invPortal?'Joystick to move · Tap Shoot':wallPortal?'Drag to guide the spectral orb':'Letters make enemies vulnerable!',288,575,21);
+  if(!pangPortal&&!invPortal&&!wallPortal)write('Chase them during the 8-second power boost.',288,610,18);
  }
 }
 function drawGargoyle(x,y,w,h,flap=0){
@@ -1311,9 +1351,9 @@ function draw() {
   ctx.shadowColor = '#7deaff';
   ctx.shadowBlur = 14;
   ctx.fillStyle = '#b9f7ff';
-  if (!orbTaken) {
+  if (runOrb && !orbTaken) {
     ctx.beginPath();
-    ctx.arc(level.orb.x, level.orb.y + Math.sin(time * 5) * 5, 12, 0, Math.PI * 2);
+    ctx.arc(runOrb.x, runOrb.y + Math.sin(time * 5) * 5, 12, 0, Math.PI * 2);
     ctx.fill();
   }
   for (const bolt of bolts) {
@@ -1396,8 +1436,8 @@ function launchStage(key,kind,carried=0){playMode=kind;testing=kind==='testing';
 function resumeCampaign(){if(!progress.started||progress.finished)return;launchStage(stageOrder[progress.next],'campaign',progress.score);}
 function beginNewGame(){const {music:musicOn,effects,muted}=progress;progress={...freshSave(),started:true,music:musicOn,effects,muted};persistProgress();resumeCampaign();}
 function refreshMenu(){document.querySelector('#menu-credits').hidden=!progress.finished;document.querySelector('#menu-progress').textContent=progress.finished?'All 23 stages completed · Score '+progress.score.toLocaleString():progress.started?'Next: '+stageName(stageOrder[progress.next])+' · '+progress.completed.length+'/23 complete':'A midnight adventure awaits';document.querySelector('#menu-testing').hidden=window.__GC_DEV__===false;}
-function showMenuHome(){document.querySelector('#menu-home').hidden=false;document.querySelector('#menu-detail').hidden=true;refreshMenu();}
-function showMenuDetail(title,text,action,label='CONFIRM'){document.querySelector('#menu-home').hidden=true;document.querySelector('#menu-detail').hidden=false;document.querySelector('#menu-detail-title').textContent=title;document.querySelector('#menu-detail-text').textContent=text;for(const id of ['#menu-choice','#menu-music','#menu-effects','#menu-reset','#menu-new'])document.querySelector(id).hidden=true;const btn=document.querySelector('#menu-confirm');btn.hidden=false;btn.disabled=false;btn.textContent=label;btn.onclick=action;}
+function showMenuHome(){menu.classList.add('menu-home-screen');document.querySelector('#menu-home').hidden=false;document.querySelector('#menu-detail').hidden=true;refreshMenu();}
+function showMenuDetail(title,text,action,label='CONFIRM'){menu.classList.remove('menu-home-screen');document.querySelector('#menu-home').hidden=true;document.querySelector('#menu-detail').hidden=false;document.querySelector('#menu-detail-title').textContent=title;document.querySelector('#menu-detail-text').textContent=text;for(const id of ['#menu-choice','#menu-music','#menu-effects','#menu-reset','#menu-new'])document.querySelector(id).hidden=true;const btn=document.querySelector('#menu-confirm');btn.hidden=false;btn.disabled=false;btn.textContent=label;btn.onclick=action;}
 function returnToReplayPicker(){const arcade=Boolean(specialNames[activeStage]);openDispatch();showStagePicker(arcade);}
 function showStagePicker(arcade){showMenuDetail(arcade?'ARCADE ROOM':'LEVEL SELECT','Complete stages in The Midnight Journey to unlock replay.',()=>{},'PLAY');const select=document.querySelector('#menu-choice');select.replaceChildren();select.hidden=false;const keys=stageOrder.filter(k=>Boolean(specialNames[k])===arcade);let available=0;for(const key of keys){const unlocked=progress.completed.includes(key);const option=new Option(stageName(key)+(unlocked?(progress.best[key]?' · Best '+progress.best[key]:''):' · Locked'),key);option.disabled=!unlocked;select.add(option);if(unlocked)available++;}const first=Array.from(select.options).find(o=>!o.disabled);if(first)select.value=first.value;document.querySelector('#menu-confirm').disabled=!available;document.querySelector('#menu-confirm').onclick=()=>{const key=select.value;if(keys.includes(key)&&progress.completed.includes(key))launchStage(key,'replay',0);};}
 function showJourney(){showMenuDetail('THE MIDNIGHT JOURNEY',progress.finished?'Your journey is complete.':progress.started?'Next: '+stageName(stageOrder[progress.next]):'Begin your midnight adventure.',resumeCampaign,'CONTINUE JOURNEY');document.querySelector('#menu-confirm').hidden=!progress.started||progress.finished;const n=document.querySelector('#menu-new');n.hidden=false;n.onclick=()=>progress.started?showMenuDetail('NEW JOURNEY?','Starting again replaces campaign progress and unlocked stages.',beginNewGame,'START NEW JOURNEY'):beginNewGame();}
@@ -1466,7 +1506,7 @@ function openDispatch() {
   if(mode==='race'||mode==='raceDone')resetRaceControls();
   mode='title';playMode='none';testing=false;endingExit=0;skipCredits.hidden=true;
   mazeControls(false);setPhase(0);music.play(10);clearInput();
-  panel.hidden=true;document.querySelector('#dispatch').hidden=true;menu.hidden=false;showMenuHome();
+  panel.hidden=true;document.querySelector('#dispatch').hidden=true;menu.hidden=false;menu.classList.add('menu-home-screen');showMenuHome();
   thumbZone.hidden=gamepad.hidden=musicButton.hidden=objective.hidden=document.querySelector('#route-menu').hidden=true;
   shootButton.hidden=true;document.getElementById('gas-control').hidden=true;
 }

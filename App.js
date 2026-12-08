@@ -6,6 +6,7 @@ import { File, Paths } from 'expo-file-system';
 import { WebView } from 'react-native-webview';
 import game from './generated/game';
 import { routeMix, cueMix } from './generated/audio-mix';
+import { createPortalPlayback } from './game/portal-playback';
 
 const saveFile = new File(Paths.document, "ghost-courier-progress-v1.json");
 const localNavigation = ({ url }) => url === 'about:blank';
@@ -19,9 +20,12 @@ function useGameCue(source, configured, muted, gain = 1) {
   useEffect(() => {
     if (!configured || plays === 0) return;
     let current = true;
-    player.seekTo(0).then(() => {
+    // A failed seek must not silently discard the cue.
+    player.seekTo(0).catch(error => {
+      console.warn('Could not rewind game cue', error);
+    }).then(() => {
       if (current) player.play();
-    }).catch(() => {});
+    }).catch(error => console.warn('Could not play game cue', error));
     return () => { current = false; };
   }, [configured, plays, player]);
 
@@ -58,7 +62,20 @@ export default function App() {
   const playShot = useGameCue(require('./generated/shot.wav'), configured, muted || !effectsOn);
   const shimmer = useAudioPlayer(require('./generated/slip.wav'));
   const [slipping, setSlipping] = useState(false);
-  const playPortal = useGameCue(require('./generated/portal.wav'), configured, muted || !effectsOn);
+  const portalPlayer = useAudioPlayer(require('./generated/portal.wav'));
+  const portalController = useRef(null);
+  const portalAllowed = useRef(false);
+  portalAllowed.current = !muted && effectsOn;
+  useEffect(() => {
+    portalPlayer.muted = muted || !effectsOn;
+    portalPlayer.volume = 1;
+    if (!portalAllowed.current) portalController.current?.cancel();
+  }, [portalPlayer, muted, effectsOn]);
+  useEffect(() => {
+    const controller = createPortalPlayback(portalPlayer, () => portalAllowed.current);
+    portalController.current = controller;
+    return () => { controller.cancel(); portalController.current = null; };
+  }, [portalPlayer]);
   const raceBeep=useGameCue(require('./generated/race-beep.wav'),configured,muted || !effectsOn, cueMix.raceBeep);
   const raceCrash=useGameCue(require("./generated/race-crash.wav"),configured,muted || !effectsOn, cueMix.raceCrash);
   const raceSkid=useGameCue(require("./generated/race-skid.wav"),configured,muted || !effectsOn, cueMix.raceSkid);
@@ -161,9 +178,19 @@ export default function App() {
     if (command?.type === 'shot') playShot();
     if (command?.type === 'pop') playPop();
     if (command?.type === 'slip' && typeof command.value === 'boolean') setSlipping(command.value);
-    if (command?.type === 'portal') playPortal();
+    if (command?.type === 'portal') {
+      // Serialize the transition; invalidate any pending soundtrack seek.
+      routeGeneration.current++;
+      fadeGeneration.current++;
+      [first, second, third, fourth, menuTheme, wallTheme, invasionTheme, jazz, bossTheme, endingTheme, titleTheme].forEach(player => player.pause());
+      shimmer.pause();
+      setSlipping(false);
+      setRoute(null);
+      portalController.current?.start();
+      return;
+    }
     if (command?.type === 'stop') {setRoute(null);}
-    if (command?.type === 'route' && [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(command.value)) setRoute(command.value);
+    if (command?.type === 'route' && [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(command.value)) { portalController.current?.cancel(); setRoute(command.value); }
     if (command?.type === 'mute' && typeof command.value === 'boolean') setMuted(command.value);
   }
 

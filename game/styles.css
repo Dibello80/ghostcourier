@@ -204,7 +204,7 @@ radial-gradient(circle at 50% 20%,#ffffff 0 2px,transparent 3px);}
 
 /* Production title screen and credits controls. */
 #production-menu[hidden],#production-menu [hidden],#credits-skip[hidden]{display:none!important}
-#production-menu{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:5% 9% 4%;text-align:center;container-type:inline-size;background:linear-gradient(180deg,#100b2588 0%,#120b2333 30%,#100a22c9 47%,#100a22f4 100%);overflow:auto;touch-action:pan-y}
+#production-menu{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:5% 9% 4%;text-align:center;container-type:inline-size;background:linear-gradient(180deg,#120c25f2 0%,#0f0b1feb 40%,#110a21fa 100%);overflow:auto;touch-action:pan-y}
 #production-menu header{flex:0 0 auto;width:100%;pointer-events:none}
 #production-menu h1{font:900 italic clamp(34px,13cqw,71px)/.9 Georgia,serif;color:#ffe4a5;margin:3cqw 0;text-shadow:0 2px 0 #9f6535,0 4px 0 #452453,0 0 24px #9364cf;letter-spacing:.015em}
 .menu-kicker{font:700 clamp(10px,3cqw,16px) Georgia,serif;letter-spacing:.19em;color:#f6cb87}
@@ -218,3 +218,22 @@ radial-gradient(circle at 50% 20%,#ffffff 0 2px,transparent 3px);}
 #production-menu h2{font-size:clamp(18px,6cqw,30px);color:#ffe0a0;margin:0 0 2cqw}
 #menu-choice{width:100%;min-height:40px;background:#251737;border:1px solid #b989dc;color:#fff0d0;border-radius:7px;font-size:clamp(12px,3.8cqw,20px);padding:7px;touch-action:auto}
 #credits-skip{position:absolute;top:max(2.2%,env(safe-area-inset-top));left:max(2.4%,env(safe-area-inset-left));right:auto;bottom:auto;max-width:34%;z-index:8;color:#ffe8bd;background:#28183bea;border:1px solid #b58b66;min-height:36px;padding:7px 12px;border-radius:7px;font-size:clamp(11px,3.4vw,15px);touch-action:manipulation;box-shadow:0 3px 10px #0a0614a6}
+
+
+/* Approved illustrated village title screen, with live menu controls. */
+.menu-scene{display:none}
+#production-menu.menu-home-screen{padding:0 0 max(8px,env(safe-area-inset-bottom));justify-content:flex-start;background:#1a102b url("./assets/menu-underground.png") center bottom/100% 55% no-repeat;overflow-y:auto}
+#production-menu.menu-home-screen header{display:none}
+#production-menu.menu-home-screen .menu-scene{display:block;position:relative;flex:0 0 auto;width:100%;aspect-ratio:928/790;background:url("./assets/menu-scene.png") center/100% 100% no-repeat}
+.menu-scene span{position:absolute;background-size:100% 100%;background-repeat:no-repeat;pointer-events:none;will-change:transform}
+.menu-ghost{left:43.64%;top:50.13%;width:16.49%;height:18.48%;background-image:url("./assets/menu-ghost.png");animation:menu-float 3s ease-in-out infinite}
+.menu-dog{left:25.32%;top:75.32%;width:12.39%;height:16.08%;background-image:url("./assets/menu-dog.png");transform-origin:50% 95%;animation:none}
+@keyframes menu-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7%) rotate(2deg)}}
+@keyframes menu-dog-bark{0%,62%,100%{transform:rotate(0)}70%,85%{transform:rotate(-4deg) scaleY(1.025)}77%,92%{transform:rotate(1deg)}}
+#production-menu.menu-home-screen #menu-home{width:82%;max-width:500px;gap:1.4cqw;margin:auto auto 0;padding:1.2cqw 0 0;background:none;box-shadow:none}
+#production-menu.menu-home-screen #menu-home button{padding:1.8cqw 1cqw;font-size:clamp(12px,4.1cqw,23px);border:1px solid #d39ae9;border-radius:10px;background:linear-gradient(#563576,#27173e);box-shadow:0 2px 6px #10091c}
+#production-menu.menu-home-screen #menu-home #menu-journey{background:linear-gradient(#7850a0,#3e215e)}
+#production-menu.menu-home-screen #menu-home #menu-testing{font-size:clamp(10px,2.8cqw,14px);background:#261a37}
+#production-menu.menu-home-screen #menu-progress{margin:1.3cqw 0;color:#f1dcff;font-style:italic;text-shadow:0 1px 5px #090615}
+#production-menu.menu-home-screen footer{color:#f2dfcf;text-shadow:0 2px 10px #090615;margin:1.1cqw 0;flex:none}
+@media(prefers-reduced-motion:reduce){.menu-scene span{animation:none}}
