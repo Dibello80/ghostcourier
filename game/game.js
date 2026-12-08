@@ -1113,6 +1113,57 @@ function drawPang(){const v=pang;ctx.drawImage(pangBG,0,0,576,892);ctx.fillStyle
  for(const p of v.particles){ctx.save();ctx.globalAlpha=p.t/.45;ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,4,4);ctx.restore();}drawSpectralTrail(.8);ctx.save();ctx.translate(v.x,pangFloatY());ctx.scale(v.facing||1,1);ctx.globalAlpha=v.invuln&&Math.sin(v.elapsed*24)>0?.45:1;ctx.shadowColor='#85baff';ctx.shadowBlur=9;ctx.imageSmoothingEnabled=false;ctx.drawImage(pangGhost,-52,-61,71,96);ctx.restore();
  ctx.drawImage(hudArt.side,58,14,180,68);ctx.drawImage(hudArt.side,355,14,164,68);ctx.drawImage(hudArt.center,174,3,228,90);for(let i=0;i<3;i++){ctx.save();ctx.globalAlpha=i<health?1:.23;ctx.drawImage(hudArt.heart,87+i*25,29,23,24);ctx.restore();}ctx.drawImage(hudArt.envelope,410,29,27,24);fitWrite('SCORE '+score.toLocaleString(),123,61,12,101,9,'#fff9eb');fitWrite('SPECIAL LEVEL IV',288,38,17,180,12,'#fff9eb');fitWrite('The Haunted Bubbles',288,62,17,188,10,'#fff9eb');fitWrite(v.mail+' / 4',469,48,20,67,12,'#fff9eb');fitWrite('Recover four letters',288,857,15,220,11,'#fff9eb');if(v.ready>0)fitWrite('Get ready…',288,650,23,220,11,'#fff9eb');}
 
+function drawWallThumbHint(cx, cy, t){
+ const slide=Math.sin(t*2.8);
+ const thumbX=cx+slide*72;
+ ctx.save();
+ ctx.globalAlpha=.96;
+ ctx.shadowColor='#7dcfff';
+ ctx.shadowBlur=10;
+ ctx.fillStyle='rgba(27,18,49,.88)';
+ ctx.strokeStyle='#b8d8ff';
+ ctx.lineWidth=3;
+ ctx.beginPath();
+ ctx.moveTo(cx-96, cy-22);
+ ctx.lineTo(cx+96, cy-22);
+ ctx.quadraticCurveTo(cx+118, cy-22, cx+118, cy);
+ ctx.quadraticCurveTo(cx+118, cy+22, cx+96, cy+22);
+ ctx.lineTo(cx-96, cy+22);
+ ctx.quadraticCurveTo(cx-118, cy+22, cx-118, cy);
+ ctx.quadraticCurveTo(cx-118, cy-22, cx-96, cy-22);
+ ctx.fill();
+ ctx.stroke();
+ ctx.shadowBlur=0;
+ ctx.strokeStyle='rgba(196,230,255,.9)';
+ ctx.lineWidth=4;
+ ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(cx-78,cy);ctx.lineTo(cx+78,cy);ctx.stroke();
+ for(const dir of [-1,1]){
+  const ax=cx+dir*94;
+  ctx.beginPath();
+  ctx.moveTo(ax,cy);
+  ctx.lineTo(ax-dir*12,cy-9);
+  ctx.lineTo(ax-dir*12,cy+9);
+  ctx.closePath();
+  ctx.fillStyle='#d9eeff';
+  ctx.fill();
+ }
+ ctx.save();
+ ctx.translate(thumbX, cy);
+ ctx.shadowColor='#ffd6ea';
+ ctx.shadowBlur=12;
+ ctx.fillStyle='#ffe5ef';
+ ctx.beginPath();ctx.ellipse(0,0,18,22,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#ffd1df';
+ ctx.beginPath();ctx.ellipse(11,-4,8,10,-.55,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.68)';
+ ctx.beginPath();ctx.ellipse(-5,-8,6,8,.4,0,Math.PI*2);ctx.fill();
+ ctx.restore();
+ ctx.fillStyle='#fff7ea';
+ write('Slide left and right',cx,cy+42,16);
+ ctx.restore();
+}
+
 function drawMazeIntro(){
  const pangPortal=mode==='pangIntro'||mode==='pangReturn';
  const invPortal=mode==='invasionIntro'||mode==='invasionReturn';
@@ -1142,7 +1193,11 @@ function drawMazeIntro(){
  }else{
   spookyTitle(pangPortal?'SPECIAL LEVEL IV':invPortal?'SPECIAL LEVEL III':'SPECIAL LEVEL',288,320,30);spookyTitle(pangPortal?'The Haunted Bubbles':invPortal?'Phantom Invasion':wallPortal?'The Cursed Wall':'The Phantom Maze',288,385,43);
   write(pangPortal?'Pop the spectral bubbles':invPortal?'Defeat the invaders':wallPortal?'Break the cursed bricks':'Collect every letter',288,480,25);write(pangPortal?'Recover the four letters':invPortal?'Recover the four letters':wallPortal?'Recover the four letters':'Return to the mailbox',288,520,25);
-  write(pangPortal?'Joystick to move · Tap Shoot':invPortal?'Joystick to move · Tap Shoot':wallPortal?'Drag to guide the spectral orb':'Letters make enemies vulnerable!',288,575,21);
+  write(pangPortal?'Joystick to move · Tap Shoot':invPortal?'Joystick to move · Tap Shoot':wallPortal?'Slide your thumb left or right to move the ghost':'Letters make enemies vulnerable!',288,575,21);
+  if(wallPortal){
+   write('Keep your thumb on the screen while sliding.',288,610,18);
+   drawWallThumbHint(288,690,t);
+  }
   if(!pangPortal&&!invPortal&&!wallPortal)write('Chase them during the 8-second power boost.',288,610,18);
  }
 }
@@ -1436,7 +1491,7 @@ function animate(now) {
   else if(mode==='pangReturn'){portalTime+=dt;if(portalTime>=4.2){testing=false;if(playMode==='campaign')resumeCampaign();else startRun(12,score);}}
   else if(mode==='invasionIntro'){portalTime+=dt;if(portalTime>=5.2){mode='invasion';mazeIntroControls(false);invasionControls(true);music.play(6);}}
   else if(mode==='invasionReturn'){portalTime+=dt;if(portalTime>=4.2){testing=false;if(playMode==='campaign')resumeCampaign();else startRun(9,score);}} 
-  else if(mode==='wallIntro'){portalTime+=dt;if(portalTime>=5.2){mode='wall';mazeIntroControls(false);music.play(5);}}
+  else if(mode==='wallIntro'){portalTime+=dt;if(portalTime>=9.4){mode='wall';mazeIntroControls(false);music.play(5);}}
   else if(mode==='wallReturn'){portalTime+=dt;if(portalTime>=4.2){testing=false;if(playMode==='campaign')resumeCampaign();else startRun(6,score);}}
   else if(mode==='mazeIntro'){portalTime+=dt;if(portalTime>=5.2){mode='maze';mazeIntroControls(false);gamepad.hidden=false;music.play(3);}}
   else if(mode==='mazeReturn'){portalTime+=dt;if(portalTime>=4.2){testing=false;if(playMode==='campaign')resumeCampaign();else startRun(3,score);}}
@@ -1565,12 +1620,14 @@ start.onclick = () => { testing = false; startRun(0); };
 // active during vertical gestures, so one thumb can run and jump together.
 thumbZone.addEventListener('pointerdown', event => {
   if (mode !== 'running' || thumb || stick || event.button !== 0) return;
+  event.preventDefault();
   thumbZone.setPointerCapture(event.pointerId);
   thumb = { id: event.pointerId, x: event.clientX, y: event.clientY,
     verticalAnchor: event.clientY, direction: 0, moved: false, started: performance.now() };
 });
 thumbZone.addEventListener('pointermove', event => {
   if (!thumb || thumb.id !== event.pointerId) return;
+  event.preventDefault();
   const dx = event.clientX - thumb.x;
   const dy = event.clientY - thumb.verticalAnchor;
   if (Math.abs(dx) > 7 || Math.abs(event.clientY - thumb.y) > 7) thumb.moved = true;
@@ -1647,7 +1704,10 @@ joystick.addEventListener('pointerdown', event => {
   steer(event);
 });
 joystick.addEventListener('pointermove', event => {
-  if (stick?.id === event.pointerId) steer(event);
+  if (stick?.id === event.pointerId) {
+    if (mode === 'running') event.preventDefault();
+    steer(event);
+  }
 });
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   joystick.addEventListener(type, event => {
@@ -1690,6 +1750,14 @@ for (const type of ['pointerup','pointercancel']) {
 canvas.addEventListener('pointerdown',e=>{if(mode==='wall'&&e.button===0){canvas.setPointerCapture(e.pointerId);wall.pointer=e.pointerId;wallAim(e);return;}if(mode==='maze'&&e.button===0){canvas.setPointerCapture(e.pointerId);mazeSwipe={id:e.pointerId,x:e.clientX,y:e.clientY};}});
 canvas.addEventListener('pointermove',e=>{if(mode==='wall'&&wall.pointer===e.pointerId){wallAim(e);return;}if(mode==='maze'&&mazeSwipe?.id===e.pointerId){const dx=e.clientX-mazeSwipe.x,dy=e.clientY-mazeSwipe.y;if(Math.hypot(dx,dy)>12){mazeDirection(dx,dy);mazeSwipe.x=e.clientX;mazeSwipe.y=e.clientY;}}});
 for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(mazeSwipe?.id===e.pointerId)mazeSwipe=null;if(wall?.pointer===e.pointerId)wall.pointer=null;if(invasion?.pointer===e.pointerId)invasion.pointer=null;});
+// Suppress native iOS long-press/selection gestures only on platformer movement controls.
+for (const control of [thumbZone, joystick]) {
+  for (const type of ['touchstart', 'touchmove']) {
+    control.addEventListener(type, event => {
+      if (mode === 'running' && event.cancelable) event.preventDefault();
+    }, {passive:false});
+  }
+}
 const gameSurface = canvas.closest('main');
 for (const type of ['selectstart', 'contextmenu']) {
   gameSurface.addEventListener(type, event => {

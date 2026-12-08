@@ -241,3 +241,6 @@ radial-gradient(circle at 50% 20%,#ffffff 0 2px,transparent 3px);}
 #production-menu.menu-home-screen #menu-progress{margin:1.3cqw 0;color:#f1dcff;font-style:italic;text-shadow:0 1px 5px #090615}
 #production-menu.menu-home-screen footer{color:#f2dfcf;text-shadow:0 2px 10px #090615;margin:1.1cqw 0;flex:none}
 @media(prefers-reduced-motion:reduce){.menu-scene span{animation:none}}
+
+/* Prevent native touch callouts on platformer movement controls. */
+#thumb-zone, #joystick, #joystick * { touch-action:none; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
