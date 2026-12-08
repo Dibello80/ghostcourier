@@ -671,7 +671,7 @@ function tick(dt) {
       startMaze(score);
       return;
     }
-    if(levelIndex===14){testing=false;showRaceIntro(score);music.delivery();return;}
+    if(levelIndex===14){testing=false;startRacePortal(score);return;}
     if(levelIndex===11){testing=false;startPang(score);return;}
     if(levelIndex === 8){testing=false;startInvasion(score);return;}
     if(levelIndex === 5){ testing=false; startWall(score); return; }
@@ -1270,12 +1270,12 @@ function drawMailBoss(){const b=mailBoss;if(!b)return;ctx.save();ctx.drawImage(r
 const lastShiftArt=new Image();lastShiftArt.src='./assets/last-shift.png';
 const lastShiftRock=new Image();lastShiftRock.src='./assets/last-shift-rock.png';
 let endingTime=0;
-const endingCredits=[['GHOST COURIER','The Last Shift'],['CREATED & DIRECTED BY','Angelo R. Dibello'],['GAME DESIGN & DEVELOPMENT','Angelo R. Dibello'],['ART, MUSIC & SOUND DIRECTION','Angelo R. Dibello'],['AI-ASSISTED DEVELOPMENT & CREATIVE PRODUCTION','OpenAI — ChatGPT'],['PRESENTED BY','Dibello Interactive Systems'],['','Thank you for playing.']];
+const endingCredits=[['GHOST COURIER','Midnight Dispatch'],['CREATED, DESIGNED & DEVELOPED BY','Angelo R. Dibello'],['AI-assisted development',''],['PRESENTED BY','DIBELLO INTERACTIVE SYSTEMS'],['© 2026 Dibello Interactive Systems','All rights reserved.'],['','Thank you for playing.']];
 function startLastShift(){
  if(!progress.finished&&!(playMode==='testing'&&window.__GC_DEV__!==false))return;
  clearInput();music.stop();mode='lastShift';endingTime=0;endingExit=0;menu.hidden=true;skipCredits.hidden=false;panel.hidden=true;thumbZone.hidden=gamepad.hidden=objective.hidden=true;shootButton.hidden=true;musicButton.hidden=true;document.querySelector('#route-menu').hidden=true;
  canvas.closest('main').classList.remove('race-mode');panel.classList.remove('race-title','race-finish','race-win','race-lose','campaign-victory');
- music.play(9);status.value='The Last Shift. Closing credits.';
+ music.play(9);status.value='Ghost Courier: Midnight Dispatch. Closing credits.';
 }
 function drawLastShift(){
  const t=endingTime, sx=368/603, sy=892/1390;
@@ -1291,9 +1291,9 @@ function drawLastShift(){
  const fx=524*sx,fy=948*sy;let glow=ctx.createRadialGradient(fx,fy,4,fx,fy,95);glow.addColorStop(0,`rgba(255,164,55,${.13+.055*Math.sin(t*9)+.025*Math.sin(t*17)})`);glow.addColorStop(1,'rgba(255,136,40,0)');ctx.fillStyle=glow;ctx.fillRect(fx-95,fy-95,190,190);
  for(let i=0;i<5;i++){let x=(492+i*13)*sx,y=975*sy,h=11+9*(.5+.5*Math.sin(t*8+i*2.1));ctx.globalAlpha=.25+.12*Math.sin(t*10+i);ctx.fillStyle=i%2?'#ffe394':'#ffad38';ctx.beginPath();ctx.moveTo(x-4,y);ctx.quadraticCurveTo(x-7,y-h*.55,x+Math.sin(t*6+i)*5,y-h);ctx.quadraticCurveTo(x+8,y-h*.4,x+4,y);ctx.fill();}ctx.globalAlpha=1;
  const g=ctx.createLinearGradient(355,0,576,0);g.addColorStop(0,'#171026');g.addColorStop(.5,'#110b20');g.addColorStop(1,'#211232');ctx.fillStyle=g;ctx.fillRect(368,0,208,892);ctx.strokeStyle='#ae824d';ctx.lineWidth=1.6;ctx.strokeRect(375,18,193,856);ctx.strokeStyle='#6b466a';ctx.strokeRect(379,22,185,848);
- ctx.textAlign='center';ctx.fillStyle='#f9db9a';ctx.font='bold 24px Georgia';ctx.fillText('GHOST',472,65);ctx.fillText('COURIER',472,91);ctx.font='italic 17px Georgia';ctx.fillText('The Last Shift',472,124);ctx.strokeStyle='#b68a55';ctx.beginPath();ctx.moveTo(395,144);ctx.lineTo(549,144);ctx.stroke();
+ ctx.textAlign='center';ctx.fillStyle='#f9db9a';ctx.font='bold 24px Georgia';ctx.fillText('GHOST',472,65);ctx.fillText('COURIER',472,91);ctx.font='italic 17px Georgia';ctx.fillText('MIDNIGHT DISPATCH',472,124,176);ctx.strokeStyle='#b68a55';ctx.beginPath();ctx.moveTo(395,144);ctx.lineTo(549,144);ctx.stroke();
  ctx.save();ctx.beginPath();ctx.rect(380,158,184,658);ctx.clip();
- const scroll=Math.max(0,t-1)*26;endingCredits.forEach(([role,name],i)=>{const y=810+i*120-scroll;ctx.fillStyle='#e4bd77';ctx.font='bold 12px Georgia';if(role.length>32){const split=role.lastIndexOf(' ',Math.floor(role.length/2));ctx.fillText(role.slice(0,split),472,y-12,176);ctx.fillText(role.slice(split+1),472,y+3,176);}else ctx.fillText(role,472,y,176);ctx.fillStyle='#fff3db';ctx.font='18px Georgia';if(name==='Dibello Interactive Systems'){ctx.fillText('Dibello Interactive',472,y+30,176);ctx.fillText('Systems',472,y+53);}else ctx.fillText(name,472,y+30,176);});ctx.restore();
+ const scroll=Math.max(0,t-1)*26;endingCredits.forEach(([role,name],i)=>{const y=810+i*120-scroll;ctx.fillStyle='#e4bd77';ctx.font='bold 12px Georgia';if(role.length>32){const split=role.lastIndexOf(' ',Math.floor(role.length/2));ctx.fillText(role.slice(0,split),472,y-12,176);ctx.fillText(role.slice(split+1),472,y+3,176);}else ctx.fillText(role,472,y,176);ctx.fillStyle='#fff3db';ctx.font='18px Georgia';if(name==='DIBELLO INTERACTIVE SYSTEMS'){ctx.fillText('DIBELLO INTERACTIVE',472,y+30,176);ctx.fillText('SYSTEMS',472,y+53);}else ctx.fillText(name,472,y+30,176);});ctx.restore();
  const fade=ctx.createLinearGradient(0,158,0,816);fade.addColorStop(0,'#160e26');fade.addColorStop(.10,'#160e2600');fade.addColorStop(.90,'#160e2600');fade.addColorStop(1,'#160e26');ctx.fillStyle=fade;ctx.fillRect(380,158,184,658);
  ctx.font='12px Georgia';ctx.fillStyle='#cdb6dc';ctx.fillText('MIDNIGHT DISPATCH',472,850,174);
  if(endingExit){ctx.globalAlpha=Math.min(1,endingExit/.45);ctx.fillStyle='#100b20';ctx.fillRect(0,0,576,892);ctx.globalAlpha=1;}
@@ -1314,6 +1314,7 @@ function draw() {
     return;
   }
 
+ if(mode==='racePortal'){drawMazeIntro();return;}
  if(mode==='race'||mode==='raceDone'){drawRace();return;}
  if(mode==='pang'||mode==='pangDone'){drawPang();return;}
  if(mode==='pangIntro'||mode==='pangReturn'){drawMazeIntro();return;}
@@ -1430,6 +1431,7 @@ function animate(now) {
   else if(mode==='invasion')tickInvasion(dt);
   else if(mode==='pang')tickPang(dt);
  else if(mode==='race')tickRace(dt);
+  else if(mode==='racePortal'){portalTime+=dt;if(portalTime>=2.4){mazeIntroControls(false);showRaceIntro(score);}}
   else if(mode==='pangIntro'){portalTime+=dt;if(portalTime>=5.2){mode='pang';mazeIntroControls(false);invasionControls(true);music.play(6);}}
   else if(mode==='pangReturn'){portalTime+=dt;if(portalTime>=4.2){testing=false;if(playMode==='campaign')resumeCampaign();else startRun(12,score);}}
   else if(mode==='invasionIntro'){portalTime+=dt;if(portalTime>=5.2){mode='invasion';mazeIntroControls(false);invasionControls(true);music.play(6);}}
@@ -1474,7 +1476,7 @@ function persistProgress(){try{localStorage.setItem('ghost-courier-save-v1',JSON
 function applyAudioPreferences(){if(typeof music.setPreferences==='function')music.setPreferences(progress.music,progress.effects,progress.muted);musicButton.setAttribute('aria-pressed',String(progress.muted));musicButton.setAttribute('aria-label',progress.muted?'Sound off':'Sound on');}
 function recordStage(key){if(playMode!=='campaign'&&playMode!=='replay')return;const pos=stageOrder.indexOf(key);if(pos<0)return;const earned=Math.max(0,score-replayEntry);progress.best[key]=Math.max(progress.best[key]||0,earned);if(playMode==='campaign'&&pos===progress.next){if(!progress.completed.includes(key))progress.completed.push(key);progress.score=score;progress.started=true;progress.finished=pos===22;progress.next=Math.min(22,pos+1);}persistProgress();}
 function stageName(key){return specialNames[key]||('Level '+(Number(key)+1)+' · '+levels[Number(key)].name);}
-function launchStage(key,kind,carried=0){playMode=kind;testing=kind==='testing';activeStage=key;replayEntry=carried;menu.hidden=true;skipCredits.hidden=true;panel.hidden=true;document.querySelector('#dispatch').hidden=true;const f={maze:startMaze,wall:startWall,invasion:startInvasion,pang:startPang,race:showRaceIntro}[key];if(f)f(carried);else startRun(Number(key),carried);}
+function launchStage(key,kind,carried=0){playMode=kind;testing=kind==='testing';activeStage=key;replayEntry=carried;menu.hidden=true;skipCredits.hidden=true;panel.hidden=true;document.querySelector('#dispatch').hidden=true;const f={maze:startMaze,wall:startWall,invasion:startInvasion,pang:startPang,race:startRacePortal}[key];if(f)f(carried);else startRun(Number(key),carried);}
 function resumeCampaign(){if(!progress.started||progress.finished)return;launchStage(stageOrder[progress.next],'campaign',progress.score);}
 function beginNewGame(){const {music:musicOn,effects,muted}=progress;progress={...freshSave(),started:true,music:musicOn,effects,muted};persistProgress();resumeCampaign();}
 function refreshMenu(){document.querySelector('#menu-credits').hidden=!progress.finished;document.querySelector('#menu-progress').textContent=progress.finished?'All 23 stages completed · Score '+progress.score.toLocaleString():progress.started?'Next: '+stageName(stageOrder[progress.next])+' · '+progress.completed.length+'/23 complete':'A midnight adventure awaits';document.querySelector('#menu-testing').hidden=window.__GC_DEV__===false;}
@@ -1490,6 +1492,7 @@ document.querySelector('#menu-testing').onclick=()=>{if(window.__GC_DEV__===fals
 let endingExit=0;
 skipCredits.onclick=()=>{if(mode!=='lastShift'||endingExit)return;endingExit=.001;skipCredits.hidden=true;if(typeof music.fadeOut==='function')music.fadeOut(.45);};
 
+function startRacePortal(carried=0){activeStage='race';replayEntry=carried;resetRaceControls();mazeControls(false);clearInput();score=carried;setPhase(0);mode='racePortal';portalTime=0;mazeIntroControls(true);panel.hidden=true;objective.hidden=true;thumbZone.hidden=gamepad.hidden=true;document.querySelector('#dispatch').hidden=true;music.stop();music.portal();status.value='Beyond the veil… Dead Fast Delivery.';}
 function showRaceIntro(carried=0){activeStage="race";replayEntry=carried;
  resetRaceControls(); mazeControls(false); mode='raceIntro'; score=carried; setPhase(0); music.stop(); clearInput();
  canvas.closest('main').classList.add('race-mode');panel.classList.remove('race-finish','race-win','race-lose');panel.classList.add('race-title');panel.hidden=false;
@@ -1552,7 +1555,7 @@ function openDispatch() {
   thumbZone.hidden=gamepad.hidden=musicButton.hidden=objective.hidden=document.querySelector('#route-menu').hidden=true;
   shootButton.hidden=true;document.getElementById('gas-control').hidden=true;
 }
-document.querySelector('#test-world').onclick = () => { if(window.__GC_DEV__===false)return;playMode='testing';menu.hidden=true;testing = true; if(routes.value==='maze')startMaze();else if(routes.value==='wall')startWall();else if(routes.value==='invasion')startInvasion();else if(routes.value==='pang')startPang();else if(routes.value==='race')showRaceIntro();else if(routes.value==='last-shift')startLastShift();else if(routes.value==='boss-destruction'){startRun(17,0);mailBoss.hp=0;mailBoss.phase=3;beginBossDestruction(mailBoss);}else startRun(Number(routes.value)); };
+document.querySelector('#test-world').onclick = () => { if(window.__GC_DEV__===false)return;playMode='testing';menu.hidden=true;testing = true; if(routes.value==='maze')startMaze();else if(routes.value==='wall')startWall();else if(routes.value==='invasion')startInvasion();else if(routes.value==='pang')startPang();else if(routes.value==='race')startRacePortal();else if(routes.value==='last-shift')startLastShift();else if(routes.value==='boss-destruction'){startRun(17,0);mailBoss.hp=0;mailBoss.phase=3;beginBossDestruction(mailBoss);}else startRun(Number(routes.value)); };
 function pauseRace(){if(mode!=='race'||race.paused)return;clearInput();race.paused=true;gamepad.hidden=true;document.querySelector('#race-pause').hidden=false;}
 function resumeRace(){if(mode!=='race'||!race.paused)return;clearInput();race.paused=false;gamepad.hidden=false;document.querySelector('#race-pause').hidden=true;}
 document.querySelector('#race-resume').onclick=resumeRace;
