@@ -51,3 +51,46 @@
     transform: scale(1.2);
 }
 
+
+/* Compact horizontal game galleries */
+#worlds .gallery-grid {
+    max-width: 1072px;
+    width: 100%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin: 30px auto 0;
+}
+
+#arcade .stages {
+    max-width: 1072px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 16px;
+    margin: 30px auto 0;
+}
+
+#arcade .stage:nth-child(5) {
+    grid-column: auto;
+}
+
+#arcade .stage-body {
+    padding: 12px;
+}
+
+#arcade .stage-body h3 {
+    font-size: 19px;
+}
+
+@media (max-width: 900px) {
+    #worlds .gallery-grid,
+    #arcade .stages {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+    #worlds .gallery-grid,
+    #arcade .stages {
+        grid-template-columns: 1fr;
+    }
+}
+
