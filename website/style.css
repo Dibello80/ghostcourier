@@ -45,3 +45,9 @@
     gap: 20px;
 }
 
+
+/* Increase Nino mascot size */
+.nino-brand .nino-art img {
+    transform: scale(1.2);
+}
+
