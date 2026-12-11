@@ -1,4 +1,4 @@
-# Ghost Courier: Midnight Dispatch marketing site
-Independent static site, no npm dependencies. From this folder run `python -m http.server 8080` (Windows: `py -m http.server 8080`), then open http://localhost:8080. Italian at /it/.
-Deploy the site files as the root of a separate static hosting site. Configure ghostcourier.dibellointeractive.com using the hosting provider's custom domain instructions. Do not overwrite the corporate site or Carmel deployment. For AWS Amplify manual hosting, upload the ZIP with index.html at its root. For a Git-based workflow use a separate repository and publish the root directory. Exact DNS records depend on the host.
-Before launch: review privacy text against the final app and hosting configuration; add the actual App Store product URL once available, replacing the Coming soon text; verify live support and privacy links, HTTPS and both languages. No analytics or external scripts included. Artwork extracted from the approved game archive; actual gameplay image supplied by Angelo (Level 3). Stage images are artwork, not gameplay captures.
+Ghost Courier: Midnight Dispatch — launch website
+Static hosting: upload this ZIP to the existing Ghost Courier Amplify deployment. index.html is at the archive root. English at / and Italian at /it/. App Store link: https://apps.apple.com/app/id6844262572
+For local preview: py -m http.server 8080
+The QR code is stored locally and contains the App Store URL. The Nino image is the original trademark drawing supplied in the project files.
