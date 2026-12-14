@@ -94,3 +94,12 @@
     }
 }
 
+
+.hero-dog {
+  position: absolute;
+  left: 25.32%;
+  top: 75.32%;
+  width: 12.39%;
+  height: 16.08%;
+  pointer-events: none;
+}
