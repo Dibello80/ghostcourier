@@ -1,7 +1,7 @@
 {
   "name": "ghost-courier",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "main": "index.js",
   "scripts": {
     "bundle:game": "node scripts/bundle-game.mjs && node scripts/render-tracks.mjs",
